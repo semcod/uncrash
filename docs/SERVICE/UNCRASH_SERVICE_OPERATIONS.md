@@ -3,13 +3,13 @@
   "schema": "wellmanifest.docs/document/v2",
   "id": "uncrash-service-operations",
   "kind": "service",
-  "version": 2,
+  "version": 3,
   "title": "Uncrash service operations",
   "status": "draft",
   "owner": "semcod/uncrash",
   "scope": "repository",
-  "updated": "2026-10-09",
-  "source_revision": "4f01b1c8508e524c43965ba798a6a850d5d5ab08",
+  "updated": "2026-12-10",
+  "source_revision": "0126e6edcb91d6e25f0113a5c53cad58e0fcbb16",
   "priority": "P1",
   "evidence": [
     "artifact://ticket-001",
@@ -35,7 +35,7 @@ Inspect profiles with `uncrash profiles`; explicitly select authorized IDs using
 
 Use `systemctl --user status uncrash.service`, its journal and `uncrash diagnose --output NEW_PRIVATE_DIRECTORY`. Diagnostic freshness is based on the newest checksum-verified plaintext manifest, not service status. `uncrash snapshot` requests an immediate capture. Restore into a separate directory with `uncrash restore latest --destination NEW_DIRECTORY`.
 
-Version 0.1.2 writes canonical, hash-chained `wellmanifest.logs/event/v1` events into private hourly `logs/uncrash-YYYYMMDD-HH.jsonl` streams. Capture failures include fixed diagnostic codes without exception text. Packaged `uncrash/errors/{CODE}.md` runbooks explain remediation. Invalid log history is preserved and append is refused; the daemon reports logging failure separately from capture failure.
+Version 0.1.2 writes canonical, hash-chained `wellmanifest.logs/event/v1` events into private hourly `logs/uncrash-YYYYMMDD-HH.jsonl` streams. Capture failures include fixed diagnostic codes without exception text. Runbooks for every code are in [`errors/`](../../errors/README.md). A running service does not prove successful backups: on 2026-12-01..10 every capture failed with `UNCRASH-CAPTURE-BUDGET` while the unit stayed active ([incident](../ANALYSIS/UNCRASH_TERMINAL_RECOVERY_INCIDENT_20261210.md)); check the journal for `capture-failed` or run `uncrash diagnose`. Large session profiles can be bounded with the per-profile `max_age_seconds` recency window. Invalid log history is preserved and append is refused; the daemon reports logging failure separately from capture failure.
 
 `uncrash apps --json` provides observed process identities. Whole-process close requires `uncrash close-app PID --start-ticks TICKS`; `--force` explicitly enables SIGKILL after SIGTERM timeout. This may close multiple windows. REST `/api/v1/apps/close` and MCP `uncrash_close_gui_app` require `pid` and `expected_start`. Name-only/default process selection is refused. For one supported X11 window use `window-close` with XID/PID/start identity. `pycharm close --dry-run` sends no signal.
 

@@ -11,3 +11,6 @@
 - [License and publication](INFORMATION/UNCRASH_LICENSE_AND_PUBLICATION.md) — Apache-2.0 profile, package artifacts and public-delivery boundaries.
 
 - [Session origins and diagnostics](ANALYSIS/UNCRASH_SESSION_ORIGIN_DIAGNOSTICS.md) — evidence, corrected counts, backup freshness and unresolved conversation-to-tab bindings.
+- [Closed terminal recovery incident (2026-12-10)](ANALYSIS/UNCRASH_TERMINAL_RECOVERY_INCIDENT_20261210.md) — 9 days without snapshots (byte budget), one-tab launch bug, missing Claude/Cline tab detection and the Cline disconnect message.
+- [APX recovery interface](information/uncrash-apx-recovery.md) — Willmux window application and confirmed bundle transfer (`app/uncrash-recovery/`).
+- [Error runbooks](../errors/README.md) — all stable `UNCRASH-*` diagnostic codes.
