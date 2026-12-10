@@ -1,0 +1,14 @@
+{
+  "schema": "wellmanifest.llm-profile/v1",
+  "profileId": "uncrash-agent-tool-boundary",
+  "version": "1.0.0",
+  "description": "uncrash embeds no model and calls no LLM provider. Agents reach it as a tool through MCP (uncrash mcp) or the loopback REST API.",
+  "transport": {
+    "preferred": "mcp",
+    "alternatives": ["https", "cli"]
+  },
+  "authorityBoundary": {
+    "grantsExecutionAuthority": false,
+    "providerCredentials": "none"
+  }
+}

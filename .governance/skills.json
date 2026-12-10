@@ -1,0 +1,79 @@
+{
+  "id": "uncrash",
+  "name": "uncrash",
+  "description": "Local recovery of agent sessions, terminal tabs, JetBrains projects and application state from private snapshots. Effects that close processes require PID plus start identity.",
+  "transport": "mcp",
+  "entrypoint": "uncrash mcp",
+  "operations": [
+    {
+      "id": "uncrash_inspect_health",
+      "operationId": "uncrash.health.inspect",
+      "description": "Read-only freeze risk preflight from existing IDE logs/dump and system pressure; no JVM attach or process signals."
+    },
+    {
+      "id": "uncrash_list_gui_apps",
+      "operationId": "uncrash.apps.list",
+      "description": "List active user-opened windowed GUI applications (PyCharm, Chrome, Files, etc.) with PIDs and open projects."
+    },
+    {
+      "id": "uncrash_close_gui_app",
+      "operationId": "uncrash.apps.close",
+      "description": "Close ALL windows of an explicit application PID/expected_start. Requires entire_process=true; force is a separate opt-in. Both flags require literal JSON booleans."
+    },
+    {
+      "id": "uncrash_get_jetbrains_state",
+      "operationId": "uncrash.jetbrains.state",
+      "description": "Inspect running JetBrains IDE instances (PyCharm, WebStorm) and their open projects."
+    },
+    {
+      "id": "uncrash_get_desktop_inventory",
+      "operationId": "uncrash.system.inventory",
+      "description": "Discover available desktop application launchers (.desktop files) and CLI commands."
+    },
+    {
+      "id": "uncrash_list_snapshots",
+      "operationId": "uncrash.snapshots.list",
+      "description": "List all available recovery snapshots with timestamps, profile and terminal tab counts."
+    },
+    {
+      "id": "uncrash_preview_snapshot",
+      "operationId": "uncrash.snapshots.preview",
+      "description": "Extract terminal tabs, GUI applications and launch scripts for a specific snapshot."
+    },
+    {
+      "id": "uncrash_launch_terminal_tabs",
+      "operationId": "uncrash.snapshots.launch_tabs",
+      "description": "Launch recorded terminal tabs from a snapshot in the system terminal (gnome-terminal)."
+    },
+    {
+      "id": "uncrash_list_workspaces",
+      "operationId": "uncrash.workspaces.list",
+      "description": "List active isolated noVNC virtual desktop workspaces running snapshot sessions via Twinerd."
+    },
+    {
+      "id": "uncrash_list_virtualization_engines",
+      "operationId": "uncrash.virtualization.engines",
+      "description": "List all available virtualization and workspace engines (Twinerd, Kasm, CloneBox VM, CloneBox Container, Pelorus Twin)."
+    },
+    {
+      "id": "uncrash_create_workspace",
+      "operationId": "uncrash.workspaces.create",
+      "description": "Launch a dedicated noVNC workspace running all recorded terminal tabs for a specific snapshot."
+    },
+    {
+      "id": "uncrash_close_workspace",
+      "operationId": "uncrash.workspaces.close",
+      "description": "Close an active noVNC virtual desktop workspace and stop all its processes."
+    },
+    {
+      "id": "uncrash_get_gpu_status",
+      "operationId": "uncrash.system.gpu",
+      "description": "Inspect host GPU hardware (NVIDIA GeForce/RTX/CUDA, VRAM, temperature, driver) and GPU utilities."
+    },
+    {
+      "id": "uncrash_get_installed_applications",
+      "operationId": "uncrash.system.applications",
+      "description": "Discover and classify all installed PC applications (NVIDIA, AI agents, IDEs, browsers, terminals, virtualization) with recovery profiles."
+    }
+  ]
+}
