@@ -14,7 +14,9 @@ def test_registry_standards():
         assert "id" in op
         assert "name" in op
         assert "protocols" in op
-        assert set(["cli", "rest", "mcp"]).issubset(set(op["protocols"]))
+        # Every operation is reachable over REST and MCP; CLI only where a
+        # real subcommand exists (checked in test_api_registry_drift.py).
+        assert {"rest", "mcp"}.issubset(set(op["protocols"]))
 
 def test_fastapi_endpoints():
     from fastapi.testclient import TestClient
