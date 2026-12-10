@@ -129,8 +129,10 @@ def get_virtualization_engines() -> List[Dict[str, Any]]:
 
 
 def _terminal_arguments(title: str, cwd: str) -> List[str]:
-    return ['--tab', f'--title={title}', f'--working-directory={cwd}',
-            '--', 'bash', '-c', 'exec bash']
+    # No per-tab command: gnome-terminal treats '--' as the end of ALL options,
+    # so a command after the first tab swallowed every later tab. Without one,
+    # each tab opens the user's plain login shell in the recorded directory.
+    return ['--tab', f'--title={title}', f'--working-directory={cwd}']
 
 
 def extract_preview_metadata(manifest: Dict[str, Any], snapshot_id: Optional[str] = None) -> Dict[str, Any]:
@@ -222,7 +224,7 @@ def extract_preview_metadata(manifest: Dict[str, Any], snapshot_id: Optional[str
     # Build one-liner launch script
     if terminal_tabs:
         launch_script = 'gnome-terminal ' + ' '.join(
-            f'--tab --title={shlex.quote(t["title"])} --working-directory={shlex.quote(t["cwd"])} -- bash -c {shlex.quote(t["shell_script"])}'
+            f'--tab --title={shlex.quote(t["title"])} --working-directory={shlex.quote(t["cwd"])}'
             for t in terminal_tabs
         )
     else:

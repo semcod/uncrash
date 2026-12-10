@@ -114,6 +114,9 @@ def profiles(config):
             if (not isinstance(patterns, list) or any(not isinstance(s, str) or not s or '\x00' in s
                     or Path(s).is_absolute() or '..' in Path(s).parts for s in patterns)):
                 raise RecoveryError('Profile globs must be confined relative patterns')
+        max_age = item.get('max_age_seconds')
+        if max_age is not None and (type(max_age) is not int or not 60 <= max_age <= 10*366*86400):
+            raise RecoveryError('Profile max_age_seconds must be an integer from 60 seconds to 10 years')
         result.append({**item, 'state_dir': str(path), 'argv': argv})
     roots = [Path(p['state_dir']) for p in result]
     for index, left in enumerate(roots):
@@ -413,6 +416,9 @@ class Store:
                     files, directories, skipped = [], [], 0
                     databases = set(app.get('sqlite_backup_files', []))
                     captured_databases = set()
+                    # Optional recency window keeps large session histories inside the byte budget.
+                    max_age = app.get('max_age_seconds')
+                    cutoff_ns = time.time_ns() - max_age * 1_000_000_000 if max_age else None
                     for directory, dirs, names in os.walk(source, followlinks=False):
                         if deadline is not None:
                             remaining_retry_time(deadline)
@@ -450,6 +456,9 @@ class Store:
                             if sidecar_database and (sidecar_database in databases or any(matches_path(sidecar_database, p) for p in sqlite_globs)):
                                 skipped += 1; continue
                             if excluded(name):
+                                skipped += 1; continue
+                            if (cutoff_ns is not None and rel not in databases
+                                    and (base/name).lstat().st_mtime_ns < cutoff_ns):
                                 skipped += 1; continue
                             path = base/name
                             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
