@@ -133,7 +133,7 @@ OPERATIONS_REGISTRY = [
         "id": "uncrash.workspaces.list",
         "name": "list_workspaces",
         "description": "List active isolated noVNC virtual desktop workspaces running snapshot sessions via Twinerd.",
-        "protocols": ["cli", "rest", "mcp"],
+        "protocols": ["rest", "mcp"],
         "schema": "uncrash.workspaces-list/v1",
         "parameters": {}
     },
@@ -141,7 +141,7 @@ OPERATIONS_REGISTRY = [
         "id": "uncrash.virtualization.engines",
         "name": "list_virtualization_engines",
         "description": "List all supported virtualization and workspace engines (Twinerd, Kasm, CloneBox VM, CloneBox Container, Pelorus Twin).",
-        "protocols": ["cli", "rest", "mcp"],
+        "protocols": ["rest", "mcp"],
         "schema": "uncrash.virtualization-engines/v1",
         "parameters": {}
     },
@@ -149,7 +149,7 @@ OPERATIONS_REGISTRY = [
         "id": "uncrash.workspaces.create",
         "name": "create_snapshot_workspace",
         "description": "Launch a dedicated noVNC workspace running all recorded terminal tabs for a specific snapshot.",
-        "protocols": ["cli", "rest", "mcp"],
+        "protocols": ["rest", "mcp"],
         "schema": "uncrash.workspace-session/v1",
         "parameters": {
             "snapshot_id": {"type": "string", "description": "Snapshot ID to restore/preview in workspace"},
@@ -162,7 +162,7 @@ OPERATIONS_REGISTRY = [
         "id": "uncrash.workspaces.close",
         "name": "close_workspace",
         "description": "Close an active noVNC virtual desktop workspace and stop all its processes.",
-        "protocols": ["cli", "rest", "mcp"],
+        "protocols": ["rest", "mcp"],
         "schema": "uncrash.workspace-close/v1",
         "parameters": {
             "workspace_id": {"type": "string", "description": "Workspace ID to close"}
@@ -172,7 +172,7 @@ OPERATIONS_REGISTRY = [
         "id": "uncrash.system.gpu",
         "name": "get_gpu_status",
         "description": "Inspect host GPU hardware (NVIDIA GeForce/RTX/CUDA, VRAM, temperature, driver) and GPU tools.",
-        "protocols": ["cli", "rest", "mcp"],
+        "protocols": ["rest", "mcp"],
         "schema": "uncrash.gpu-status/v1",
         "parameters": {}
     },
@@ -180,7 +180,7 @@ OPERATIONS_REGISTRY = [
         "id": "uncrash.system.applications",
         "name": "get_installed_applications",
         "description": "Discover and classify all installed PC applications (NVIDIA, AI agents, IDEs, browsers, terminals, virtualization) with recovery profiles.",
-        "protocols": ["cli", "rest", "mcp"],
+        "protocols": ["rest", "mcp"],
         "schema": "uncrash.application-matrix/v1",
         "parameters": {}
     }
