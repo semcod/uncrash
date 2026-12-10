@@ -78,7 +78,8 @@
           "scripts/runtime.sh",
           "wellmanifest_governance.py",
           "worktree-guard.yaml",
-          "VERSION"
+          "VERSION",
+          "errors/**"
         ]
       },
       "infrastructure": {
@@ -110,7 +111,8 @@
           "events/**",
           "error/**",
           "models/**",
-          "proto/**"
+          "proto/**",
+          "errors/**"
         ]
       },
       "interfaces": {

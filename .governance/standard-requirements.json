@@ -18,8 +18,20 @@
       "minimumLevel": "S3"
     },
     {
+      "id": "wellmanifest/dsl",
+      "minimumLevel": "S4"
+    },
+    {
       "id": "wellmanifest/git-lifecycle",
       "minimumLevel": "S4"
+    },
+    {
+      "id": "wellmanifest/lifecycle",
+      "minimumLevel": "S4"
+    },
+    {
+      "id": "wellmanifest/llm",
+      "minimumLevel": "S3"
     },
     {
       "id": "wellmanifest/logs",
