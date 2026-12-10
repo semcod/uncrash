@@ -35,8 +35,27 @@ def environment_settings(path, environ=None, *, include_defaults=True):
         raise RecoveryError(str(exc)) from exc
 
 
+def version_report():
+    """Three version facts: installed metadata, checkout VERSION and their parity."""
+    import importlib.metadata
+    package = Path(__file__).resolve().parent
+    try:
+        installed = importlib.metadata.version('uncrash')
+    except importlib.metadata.PackageNotFoundError:
+        installed = None
+    version_file = package.parent.parent / 'VERSION'
+    source = version_file.read_text().strip() if version_file.is_file() else None
+    if installed and source:
+        parity = 'match' if installed == source else 'MISMATCH'
+    else:
+        parity = 'unverifiable'
+    return (f"uncrash {installed or source or 'unknown'} (installed metadata: {installed or 'none'}; "
+            f"source VERSION: {source or 'none'}; parity: {parity}; package: {package})")
+
+
 def _main(argv=None):
     parser = argparse.ArgumentParser(description='Fast local snapshots with optional encryption and explicit application recovery')
+    parser.add_argument('--version', action='version', version=version_report())
     parser.add_argument('--state', type=Path)
     parser.add_argument('--config', type=Path)
     parser.add_argument('--env-file', type=Path)
@@ -403,6 +422,8 @@ def main(argv=None):
 def main_pycharm(argv=None):
     if argv is None:
         argv = sys.argv[1:]
+    if list(argv) == ['--version']:
+        return main(['--version'])
     return main(['pycharm', *argv])
 
 
