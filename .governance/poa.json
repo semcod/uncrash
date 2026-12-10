@@ -1,0 +1,46 @@
+{
+  "schema": "wellmanifest.poa/v1",
+  "process_id": "semcod.uncrash.terminal-session-recovery",
+  "title": "Recover terminal tabs and agent sessions after a crash or a closed terminal window",
+  "owner": "service:uncrash",
+  "steps": [
+    {
+      "id": "inspect-health",
+      "operation": "uncrash.health.inspect",
+      "effects": ["read_data"],
+      "depends_on": [],
+      "requires_approval": false
+    },
+    {
+      "id": "list-snapshots",
+      "operation": "uncrash.snapshots.list",
+      "effects": ["read_data"],
+      "depends_on": ["inspect-health"],
+      "requires_approval": false
+    },
+    {
+      "id": "preview-snapshot",
+      "operation": "uncrash.snapshots.preview",
+      "effects": ["read_data"],
+      "depends_on": ["list-snapshots"],
+      "requires_approval": false
+    },
+    {
+      "id": "plan-terminal-tabs",
+      "operation": "uncrash.snapshots.launch_tabs",
+      "parameters": {"dry_run": true},
+      "effects": ["read_data"],
+      "depends_on": ["preview-snapshot"],
+      "requires_approval": false
+    },
+    {
+      "id": "launch-terminal-tabs",
+      "operation": "uncrash.snapshots.launch_tabs",
+      "parameters": {"dry_run": false},
+      "effects": ["start_process"],
+      "depends_on": ["plan-terminal-tabs"],
+      "requires_approval": true,
+      "note": "Opens plain login shells in the recorded directories; never starts a provider command."
+    }
+  ]
+}

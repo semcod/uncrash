@@ -1,0 +1,24 @@
+{
+  "schema": "wellmanifest.nl-dsl-llm/v1",
+  "id": "semcod.uncrash.recovery",
+  "version": "1.0.0",
+  "nl": {
+    "role": "Operator requests in natural language (for example 'restore the terminal tabs from the latest snapshot') are resolved by the calling agent, never by uncrash.",
+    "boundary": "uncrash accepts no free-text intent; every request must already be a registered operation or a restore action URI."
+  },
+  "dsl": {
+    "manifest": ".governance/dsl-manifest.json",
+    "operations": ".governance/api-registry.json",
+    "grammar": "action://uncrash/restore?snapshot=...&destination=..."
+  },
+  "llm": {
+    "profile": ".governance/llm.json",
+    "embedded": false,
+    "authority": "An LLM may select registered operations; it never gains process-close, restore or launch authority beyond the explicit PID/start identity and destination parameters each operation requires."
+  },
+  "transports": ["mcp", "cli", "rest"],
+  "parity": {
+    "registry": ".governance/api-registry.json",
+    "note": "MCP and REST cover all registered operations; CLI covers the subset listed outside api-registry gaps."
+  }
+}

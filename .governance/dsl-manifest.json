@@ -1,0 +1,32 @@
+{
+  "schema": "wellmanifest.dsl/manifest/v1",
+  "id": "semcod.uncrash.restore-action",
+  "name": "Uncrash restore action URI",
+  "version": "1.0.0",
+  "status": "stable",
+  "purpose": "Deterministic action URI that restores one snapshot into a separate absolute directory: action://uncrash/restore?snapshot=<latest|YYYYMMDDTHHMMSSffffff-<12 hex>>&destination=<absolute path>. Exactly these two parameters; no fragment; no other host or path.",
+  "domain": "local-application-recovery",
+  "owners": [
+    {
+      "kind": "repository",
+      "id": "github:semcod/uncrash",
+      "responsibilities": ["semantics", "validation", "runtime", "security"]
+    }
+  ],
+  "source": {
+    "repository": "https://github.com/semcod/uncrash",
+    "path": "src/uncrash/contracts.py",
+    "declaredVersion": "1",
+    "canonical": "text",
+    "mediaType": "text/x-python",
+    "selectors": ["parse_restore_action"]
+  },
+  "transports": {
+    "cli": "uncrash action <uri>",
+    "export": "uncrash export (emits url action://uncrash/restore?snapshot=<id>)"
+  },
+  "ownedPaths": [
+    ".governance/dsl-manifest.json",
+    "src/uncrash/contracts.py"
+  ]
+}

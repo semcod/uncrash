@@ -1,0 +1,328 @@
+{
+  "schema": "wellmanifest.api-registry/v1",
+  "version": "1.0.0",
+  "standard": "wellmanifest/nl-api-llm",
+  "source": "src/uncrash/api.py OPERATIONS_REGISTRY; bindings verified against FastAPI routes, MCP tools and CLI subcommands",
+  "services": [
+    {
+      "id": "uncrash-rest",
+      "name": "Uncrash loopback REST API",
+      "protocol": "rest",
+      "entrypoint": "uncrash serve",
+      "baseUrl": "http://127.0.0.1/api/v1"
+    },
+    {
+      "id": "uncrash-mcp",
+      "name": "Uncrash MCP server",
+      "protocol": "mcp",
+      "entrypoint": "uncrash mcp"
+    },
+    {
+      "id": "uncrash-cli",
+      "name": "Uncrash shell CLI",
+      "protocol": "cli",
+      "entrypoint": "uncrash"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "uncrash.health.inspect#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/doctor",
+      "operationId": "uncrash.health.inspect",
+      "description": "Read-only, bounded freeze risk inspection of existing IDE evidence and system pressure. No JVM attach or recovery effects."
+    },
+    {
+      "id": "uncrash.health.inspect#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_inspect_health",
+      "operationId": "uncrash.health.inspect",
+      "description": "Read-only, bounded freeze risk inspection of existing IDE evidence and system pressure. No JVM attach or recovery effects."
+    },
+    {
+      "id": "uncrash.health.inspect#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "doctor"
+      ],
+      "operationId": "uncrash.health.inspect",
+      "description": "Read-only, bounded freeze risk inspection of existing IDE evidence and system pressure. No JVM attach or recovery effects."
+    },
+    {
+      "id": "uncrash.apps.list#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/apps",
+      "operationId": "uncrash.apps.list",
+      "description": "List all active, user-opened windowed GUI applications with process IDs, names and open projects."
+    },
+    {
+      "id": "uncrash.apps.list#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_list_gui_apps",
+      "operationId": "uncrash.apps.list",
+      "description": "List all active, user-opened windowed GUI applications with process IDs, names and open projects."
+    },
+    {
+      "id": "uncrash.apps.list#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "apps"
+      ],
+      "operationId": "uncrash.apps.list",
+      "description": "List all active, user-opened windowed GUI applications with process IDs, names and open projects."
+    },
+    {
+      "id": "uncrash.apps.close#rest",
+      "serviceId": "uncrash-rest",
+      "method": "POST",
+      "path": "/api/v1/apps/close",
+      "operationId": "uncrash.apps.close",
+      "description": "Close ALL windows of an explicit application PID/start identity. Requires entire_process=true; SIGKILL additionally requires force=true."
+    },
+    {
+      "id": "uncrash.apps.close#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_close_gui_app",
+      "operationId": "uncrash.apps.close",
+      "description": "Close ALL windows of an explicit application PID/start identity. Requires entire_process=true; SIGKILL additionally requires force=true."
+    },
+    {
+      "id": "uncrash.apps.close#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "close-app"
+      ],
+      "operationId": "uncrash.apps.close",
+      "description": "Close ALL windows of an explicit application PID/start identity. Requires entire_process=true; SIGKILL additionally requires force=true."
+    },
+    {
+      "id": "uncrash.jetbrains.state#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/jetbrains",
+      "operationId": "uncrash.jetbrains.state",
+      "description": "Inspect running JetBrains IDE JVM processes, open projects and persisted metadata without modifying state."
+    },
+    {
+      "id": "uncrash.jetbrains.state#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_get_jetbrains_state",
+      "operationId": "uncrash.jetbrains.state",
+      "description": "Inspect running JetBrains IDE JVM processes, open projects and persisted metadata without modifying state."
+    },
+    {
+      "id": "uncrash.jetbrains.state#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "jetbrains"
+      ],
+      "operationId": "uncrash.jetbrains.state",
+      "description": "Inspect running JetBrains IDE JVM processes, open projects and persisted metadata without modifying state."
+    },
+    {
+      "id": "uncrash.system.inventory#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/inventory",
+      "operationId": "uncrash.system.inventory",
+      "description": "Discover available desktop application launchers (.desktop files) and CLI commands."
+    },
+    {
+      "id": "uncrash.system.inventory#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_get_desktop_inventory",
+      "operationId": "uncrash.system.inventory",
+      "description": "Discover available desktop application launchers (.desktop files) and CLI commands."
+    },
+    {
+      "id": "uncrash.system.inventory#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "inventory"
+      ],
+      "operationId": "uncrash.system.inventory",
+      "description": "Discover available desktop application launchers (.desktop files) and CLI commands."
+    },
+    {
+      "id": "uncrash.snapshots.list#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/snapshots",
+      "operationId": "uncrash.snapshots.list",
+      "description": "List all local crash recovery snapshots with summary metrics, timestamp and tab counts."
+    },
+    {
+      "id": "uncrash.snapshots.list#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_list_snapshots",
+      "operationId": "uncrash.snapshots.list",
+      "description": "List all local crash recovery snapshots with summary metrics, timestamp and tab counts."
+    },
+    {
+      "id": "uncrash.snapshots.list#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "list"
+      ],
+      "operationId": "uncrash.snapshots.list",
+      "description": "List all local crash recovery snapshots with summary metrics, timestamp and tab counts."
+    },
+    {
+      "id": "uncrash.snapshots.preview#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/snapshots/{snapshot_id}",
+      "operationId": "uncrash.snapshots.preview",
+      "description": "Inspect recorded terminal tabs, GUI applications and launch commands for a specific snapshot."
+    },
+    {
+      "id": "uncrash.snapshots.preview#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_preview_snapshot",
+      "operationId": "uncrash.snapshots.preview",
+      "description": "Inspect recorded terminal tabs, GUI applications and launch commands for a specific snapshot."
+    },
+    {
+      "id": "uncrash.snapshots.preview#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "preview"
+      ],
+      "operationId": "uncrash.snapshots.preview",
+      "description": "Inspect recorded terminal tabs, GUI applications and launch commands for a specific snapshot."
+    },
+    {
+      "id": "uncrash.snapshots.launch_tabs#rest",
+      "serviceId": "uncrash-rest",
+      "method": "POST",
+      "path": "/api/v1/snapshots/{snapshot_id}/launch-tabs",
+      "operationId": "uncrash.snapshots.launch_tabs",
+      "description": "Launch recorded terminal tabs from a snapshot in the system terminal (gnome-terminal)."
+    },
+    {
+      "id": "uncrash.snapshots.launch_tabs#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_launch_terminal_tabs",
+      "operationId": "uncrash.snapshots.launch_tabs",
+      "description": "Launch recorded terminal tabs from a snapshot in the system terminal (gnome-terminal)."
+    },
+    {
+      "id": "uncrash.snapshots.launch_tabs#cli",
+      "serviceId": "uncrash-cli",
+      "argv": [
+        "uncrash",
+        "preview",
+        "--launch-tabs"
+      ],
+      "operationId": "uncrash.snapshots.launch_tabs",
+      "description": "Launch recorded terminal tabs from a snapshot in the system terminal (gnome-terminal)."
+    },
+    {
+      "id": "uncrash.workspaces.list#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "operationId": "uncrash.workspaces.list",
+      "description": "List active isolated noVNC virtual desktop workspaces running snapshot sessions via Twinerd."
+    },
+    {
+      "id": "uncrash.workspaces.list#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_list_workspaces",
+      "operationId": "uncrash.workspaces.list",
+      "description": "List active isolated noVNC virtual desktop workspaces running snapshot sessions via Twinerd."
+    },
+    {
+      "id": "uncrash.virtualization.engines#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/virtualization/engines",
+      "operationId": "uncrash.virtualization.engines",
+      "description": "List all supported virtualization and workspace engines (Twinerd, Kasm, CloneBox VM, CloneBox Container, Pelorus Twin)."
+    },
+    {
+      "id": "uncrash.virtualization.engines#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_list_virtualization_engines",
+      "operationId": "uncrash.virtualization.engines",
+      "description": "List all supported virtualization and workspace engines (Twinerd, Kasm, CloneBox VM, CloneBox Container, Pelorus Twin)."
+    },
+    {
+      "id": "uncrash.workspaces.create#rest",
+      "serviceId": "uncrash-rest",
+      "method": "POST",
+      "path": "/api/v1/snapshots/{snapshot_id}/workspace",
+      "operationId": "uncrash.workspaces.create",
+      "description": "Launch a dedicated noVNC workspace running all recorded terminal tabs for a specific snapshot."
+    },
+    {
+      "id": "uncrash.workspaces.create#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_create_workspace",
+      "operationId": "uncrash.workspaces.create",
+      "description": "Launch a dedicated noVNC workspace running all recorded terminal tabs for a specific snapshot."
+    },
+    {
+      "id": "uncrash.workspaces.close#rest",
+      "serviceId": "uncrash-rest",
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspace_id}/close",
+      "operationId": "uncrash.workspaces.close",
+      "description": "Close an active noVNC virtual desktop workspace and stop all its processes."
+    },
+    {
+      "id": "uncrash.workspaces.close#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_close_workspace",
+      "operationId": "uncrash.workspaces.close",
+      "description": "Close an active noVNC virtual desktop workspace and stop all its processes."
+    },
+    {
+      "id": "uncrash.system.gpu#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/system/gpu",
+      "operationId": "uncrash.system.gpu",
+      "description": "Inspect host GPU hardware (NVIDIA GeForce/RTX/CUDA, VRAM, temperature, driver) and GPU tools."
+    },
+    {
+      "id": "uncrash.system.gpu#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_get_gpu_status",
+      "operationId": "uncrash.system.gpu",
+      "description": "Inspect host GPU hardware (NVIDIA GeForce/RTX/CUDA, VRAM, temperature, driver) and GPU tools."
+    },
+    {
+      "id": "uncrash.system.applications#rest",
+      "serviceId": "uncrash-rest",
+      "method": "GET",
+      "path": "/api/v1/system/applications",
+      "operationId": "uncrash.system.applications",
+      "description": "Discover and classify all installed PC applications (NVIDIA, AI agents, IDEs, browsers, terminals, virtualization) with recovery profiles."
+    },
+    {
+      "id": "uncrash.system.applications#mcp",
+      "serviceId": "uncrash-mcp",
+      "tool": "uncrash_get_installed_applications",
+      "operationId": "uncrash.system.applications",
+      "description": "Discover and classify all installed PC applications (NVIDIA, AI agents, IDEs, browsers, terminals, virtualization) with recovery profiles."
+    }
+  ],
+  "gaps": [
+    "uncrash.system.applications",
+    "uncrash.system.gpu",
+    "uncrash.virtualization.engines",
+    "uncrash.workspaces.close",
+    "uncrash.workspaces.create",
+    "uncrash.workspaces.list"
+  ]
+}
