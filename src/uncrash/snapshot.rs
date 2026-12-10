@@ -2448,7 +2448,30 @@ fn run_provider_inventory(args: &[String]) -> io::Result<()> {
     );
     Ok(())
 }
-const PROVIDERS: &[&str] = &["codex", "claude", "agy"];
+const PROVIDERS: &[&str] = &["codex", "claude", "agy", "cline"];
+/// Background helpers of a provider that never own an interactive tab.
+const SERVER_ARGS: &[&[u8]] = &[b"app-server", b"--cline-hub-daemon", b"--chrome-native-host"];
+
+/// Provider from the executable path: a bare provider name, or a native
+/// versioned install such as ~/.local/share/claude/versions/2.1.341.
+fn executable_provider(exe: &str) -> Option<String> {
+    let path = Path::new(exe);
+    let name = |p: Option<&Path>| {
+        p.and_then(|p| p.file_name()).and_then(|s| s.to_str()).unwrap_or("").to_string()
+    };
+    let base = name(Some(path));
+    if PROVIDERS.contains(&base.as_str()) {
+        return Some(base);
+    }
+    let parent = path.parent();
+    if name(parent) == "versions" {
+        let owner = name(parent.and_then(|p| p.parent()));
+        if PROVIDERS.contains(&owner.as_str()) {
+            return Some(owner);
+        }
+    }
+    None
+}
 const HOSTS: &[(&str, &str)] = &[
     ("gnome-terminal-server", "GNOME Terminal"),
     ("gnome-terminal-", "GNOME Terminal"),
@@ -2593,11 +2616,7 @@ fn run_session_hosts(args: &[String]) -> io::Result<()> {
             .unwrap_or("")
             .to_string();
 
-        let mut provider = if PROVIDERS.contains(&basename.as_str()) {
-            Some(basename.clone())
-        } else {
-            None
-        };
+        let mut provider = executable_provider(&exe);
         let mut role = "unknown".to_string();
         let mut effective_basename = basename.clone();
 
@@ -2628,7 +2647,10 @@ fn run_session_hosts(args: &[String]) -> io::Result<()> {
             } else {
                 &[][..]
             };
-            if slice_1_3.iter().any(|&arg| arg == b"app-server") {
+            if slice_1_3
+                .iter()
+                .any(|&arg| SERVER_ARGS.contains(&arg))
+            {
                 role = "server".to_string();
             } else if slice_1_3.iter().any(|&arg| arg == b"exec") {
                 role = "automation".to_string();

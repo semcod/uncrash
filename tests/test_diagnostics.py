@@ -1088,3 +1088,38 @@ def test_provider_inventory_unsafe_candidates_match_fallback(tmp_path, owned_dia
     assert native['codex']['invalid_metadata'] == (0 if kind == 'deep-directory' else 1)
 
 
+
+
+def test_native_versioned_claude_and_cline_tabs_are_recorded(tmp_path, monkeypatch, owned_diagnostics_worker):
+    """ticket-050: native installs and Cline must become terminal tabs; helpers must not."""
+    (tmp_path / 'sys/kernel/random').mkdir(parents=True)
+    (tmp_path / 'sys/kernel/random/boot_id').write_text('boot-12345\n')
+    process(tmp_path, 20, 1, 'gnome-terminal-', '/bin/gnome-terminal-server', 20)
+    process(tmp_path, 21, 20, 'claude', '/home/u/.local/share/claude/versions/2.1.341', 21, '/dev/pts/1')
+    process(tmp_path, 22, 20, 'cline', '/opt/node_modules/@cline/cli-linux-x64/bin/cline', 22, '/dev/pts/2')
+    hub = process(tmp_path, 23, 1, 'cline', '/opt/node_modules/@cline/cli-linux-x64/bin/cline', 23, '/dev/null')
+    (hub / 'cmdline').write_bytes(b'cline\0--cline-hub-daemon\0--cwd\0/x\0')
+    chrome = process(tmp_path, 24, 1, 'claude', '/home/u/.local/share/claude/versions/2.1.341', 24, '/dev/null')
+    (chrome / 'cmdline').write_bytes(b'claude\0--chrome-native-host\0')
+    # A 'versions' directory of an unknown tool is not a provider.
+    process(tmp_path, 25, 20, 'tool', '/home/u/.local/share/other/versions/1.0', 25, '/dev/pts/3')
+
+    monkeypatch.setattr(d, 'find_native_worker', lambda *a, **k: owned_diagnostics_worker)
+    native_res = d.session_hosts(tmp_path)
+    with monkeypatch.context() as pure:
+        pure.setattr(d, 'native_session_hosts', lambda *a, **k: None)
+        py_res = d.session_hosts(tmp_path)
+    assert native_res['processes'] == py_res['processes']
+
+    rows = {r['pid']: r for r in py_res['processes']}
+    assert (rows[21]['provider'], rows[21]['role'], rows[21]['terminal']) == ('claude', 'client', '/dev/pts/1')
+    assert (rows[22]['provider'], rows[22]['role'], rows[22]['terminal']) == ('cline', 'client', '/dev/pts/2')
+    assert (rows[23]['provider'], rows[23]['role']) == ('cline', 'server')
+    assert (rows[24]['provider'], rows[24]['role']) == ('claude', 'server')
+    assert 25 not in rows or rows[25]['provider'] is None
+
+    import uncrash.inventory
+    from uncrash.preview import extract_preview_metadata
+    monkeypatch.setattr(uncrash.inventory, 'get_gpu_status', lambda: {})
+    tabs = extract_preview_metadata({'session_hosts': py_res})['terminal_tabs']
+    assert sorted((t['provider'], t['terminal']) for t in tabs) == [('claude', '/dev/pts/1'), ('cline', '/dev/pts/2')]

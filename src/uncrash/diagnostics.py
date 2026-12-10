@@ -18,7 +18,20 @@ from urllib.parse import quote
 from .store import RecoveryError, find_native_worker, no_links, write_file
 
 
-PROVIDERS = {'codex', 'claude', 'agy'}
+PROVIDERS = {'codex', 'claude', 'agy', 'cline'}
+# Background helpers of a provider that never own an interactive tab.
+SERVER_ARGS = {b'app-server', b'--cline-hub-daemon', b'--chrome-native-host'}
+
+
+def executable_provider(exe):
+    """Provider from the executable path: a bare provider name, or a native
+    versioned install such as ~/.local/share/claude/versions/2.1.341."""
+    path = Path(exe)
+    if path.name in PROVIDERS:
+        return path.name
+    if path.parent.name == 'versions' and path.parent.parent.name in PROVIDERS:
+        return path.parent.parent.name
+    return None
 HOSTS = {'gnome-terminal-server': 'GNOME Terminal', 'gnome-terminal-': 'GNOME Terminal',
          'konsole': 'Konsole', 'xterm': 'xterm', 'kitty': 'Kitty', 'alacritty': 'Alacritty',
          'wezterm-gui': 'WezTerm', 'code': 'VS Code', 'code-insiders': 'VS Code Insiders',
@@ -104,7 +117,7 @@ def session_hosts(proc_root=Path('/proc'), state_root=None):
             name = _read_regular_bytes(path / 'comm', 65536).decode().strip()
             exe = os.readlink(path / 'exe')
             basename = Path(exe).name
-            provider = basename if basename in PROVIDERS else None
+            provider = executable_provider(exe)
             role = 'unknown'
             # Only recognize bounded executable arguments; never retain prompt arguments.
             if provider or basename in {'node', 'nodejs', 'java'}:
@@ -113,7 +126,7 @@ def session_hosts(proc_root=Path('/proc'), state_root=None):
                     entry = args[1].decode(errors='replace')
                     if '/@anthropic-ai/claude-code/' in entry: provider = 'claude'
                     if '/@openai/codex/' in entry: provider = 'codex'
-                if b'app-server' in args[1:3]: role = 'server'
+                if any(a in SERVER_ARGS for a in args[1:3]): role = 'server'
                 elif b'exec' in args[1:3]: role = 'automation'
                 if basename == 'java':
                     selectors = [a for a in args if a.startswith(b'-Didea.paths.selector=')]
