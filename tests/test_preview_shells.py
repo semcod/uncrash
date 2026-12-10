@@ -33,11 +33,10 @@ def test_recorded_process_does_not_select_or_start_an_agent(tmp_path, monkeypatc
     tab = metadata['terminal_tabs'][0]
     assert tab['provider'] == provider and tab['cwd'] == str(cwd)
     planned = launch_terminal_tabs(metadata['terminal_tabs'], dry_run=True)['command']
-    env, marker = fake_agent(tmp_path, provider)
-    result = subprocess.run(planned[-3:], cwd=cwd, env=env, input='', text=True,
-                            capture_output=True, timeout=5)
-    assert result.returncode == 0, result.stderr
-    assert not marker.exists(), 'Preview invoked an agent without independently verified session identity'
+    # The tab carries no command at all: gnome-terminal opens a plain login shell.
+    assert '--' not in planned, 'Preview attached a command to a recorded tab'
+    assert provider not in planned and not any(a.endswith('/' + provider) for a in planned)
+    assert planned == ['gnome-terminal', '--tab', '--title=' + tab['title'], '--working-directory=' + str(cwd)]
 
 
 @pytest.mark.parametrize('provider', ['codex', 'agy', 'claude'])
@@ -50,10 +49,9 @@ def test_cached_launch_fields_cannot_restore_a_provider_command(tmp_path, provid
            'gnome_terminal_args': ['--tab', '--working-directory=' + str(cwd),
                                    '--', 'bash', '-c', provider]}
     planned = launch_terminal_tabs([tab], dry_run=True)['command']
-    result = subprocess.run(planned[-3:], cwd=cwd, env=env, input='', text=True,
-                            capture_output=True, timeout=5)
-    assert result.returncode == 0, result.stderr
-    assert not marker.exists(), 'Stored launch fields were executed instead of opening a plain shell'
+    assert '--' not in planned and provider not in planned, \
+        'Stored launch fields were reused instead of opening a plain shell'
+    assert not marker.exists()
     assert '--working-directory=' + str(cwd) in planned
 
 
