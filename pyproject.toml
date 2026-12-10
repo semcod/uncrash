@@ -19,6 +19,7 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Topic :: System :: Archiving :: Backup",
+  "Private :: Do Not Upload",
 ]
 
 [project.optional-dependencies]
