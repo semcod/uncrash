@@ -1,7 +1,13 @@
-# Uncrash recovery APX application
+---
+{
+  "schema": "wellmanifest.docs/redirect/v1",
+  "owner": "semcod/uncrash",
+  "version": 3,
+  "updated": "2026-12-11",
+  "targets": ["docs/information/uncrash-apx-recovery.md"]
+}
+---
 
-The APX application in `app/uncrash-recovery/` exposes recovered sessions in a
-Willmux window and transfers one explicitly configured portable bundle.
+# Recovery interface
 
-- Canonical documentation (wellmanifest/docs): [`docs/information/uncrash-apx-recovery.md`](../../../docs/information/uncrash-apx-recovery.md)
-- Operator manual: [`USER_MANUAL.md`](USER_MANUAL.md)
+- [Uncrash recovery interface for Willmux](../../../docs/information/uncrash-apx-recovery.md)
