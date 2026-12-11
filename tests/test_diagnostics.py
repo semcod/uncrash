@@ -1123,3 +1123,19 @@ def test_native_versioned_claude_and_cline_tabs_are_recorded(tmp_path, monkeypat
     monkeypatch.setattr(uncrash.inventory, 'get_gpu_status', lambda: {})
     tabs = extract_preview_metadata({'session_hosts': py_res})['terminal_tabs']
     assert sorted((t['provider'], t['terminal']) for t in tabs) == [('claude', '/dev/pts/1'), ('cline', '/dev/pts/2')]
+
+
+def test_opencode_tui_is_a_provider_in_both_scanners(tmp_path, monkeypatch, owned_diagnostics_worker):
+    """ticket-061: OpenCode TUIs become client rows so their tabs are recorded."""
+    (tmp_path / 'sys/kernel/random').mkdir(parents=True)
+    (tmp_path / 'sys/kernel/random/boot_id').write_text('boot-12345\n')
+    process(tmp_path, 20, 1, 'gnome-terminal-', '/bin/gnome-terminal-server', 20)
+    process(tmp_path, 21, 20, 'opencode', '/snap/opencode/317/bin/opencode', 21, '/dev/pts/4')
+    monkeypatch.setattr(d, 'find_native_worker', lambda *a, **k: owned_diagnostics_worker)
+    native_res = d.session_hosts(tmp_path)
+    with monkeypatch.context() as pure:
+        pure.setattr(d, 'native_session_hosts', lambda *a, **k: None)
+        py_res = d.session_hosts(tmp_path)
+    assert native_res['processes'] == py_res['processes']
+    row = {r['pid']: r for r in py_res['processes']}[21]
+    assert (row['provider'], row['role'], row['terminal']) == ('opencode', 'client', '/dev/pts/4')

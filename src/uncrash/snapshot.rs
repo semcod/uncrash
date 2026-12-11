@@ -2448,7 +2448,7 @@ fn run_provider_inventory(args: &[String]) -> io::Result<()> {
     );
     Ok(())
 }
-const PROVIDERS: &[&str] = &["codex", "claude", "agy", "cline"];
+const PROVIDERS: &[&str] = &["codex", "claude", "agy", "cline", "opencode"];
 /// Background helpers of a provider that never own an interactive tab.
 const SERVER_ARGS: &[&[u8]] = &[b"app-server", b"--cline-hub-daemon", b"--chrome-native-host"];
 

@@ -18,7 +18,7 @@ from urllib.parse import quote
 from .store import RecoveryError, find_native_worker, no_links, write_file
 
 
-PROVIDERS = {'codex', 'claude', 'agy', 'cline'}
+PROVIDERS = {'codex', 'claude', 'agy', 'cline', 'opencode'}
 # Background helpers of a provider that never own an interactive tab.
 SERVER_ARGS = {b'app-server', b'--cline-hub-daemon', b'--chrome-native-host'}
 
