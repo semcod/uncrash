@@ -223,17 +223,21 @@ def recover_at_startup(store, config, display=None):
     return {'status': 'no-valid-snapshot', 'invalid_snapshots_skipped': failures}
 
 
-def run_daemon(store, config, *, stop=None, display=None):
+def run_daemon(store, config, *, stop=None, display=None, alert=None):
     stop = stop or threading.Event()
     recover_at_startup(store, config, display or config.get('recovery_display'))
     from .configuration import runtime_settings
     interval = int(runtime_settings(config)['interval_seconds'])
     if not 5 <= interval <= 86400: raise RecoveryError('Snapshot interval must be 5..86400 seconds')
+    from .alerts import CaptureAlert
+    alert = alert if alert is not None else CaptureAlert()
     while not stop.is_set():
         started = time.monotonic()
         try:
             result = store.capture(config)
             print(json.dumps({'event': 'snapshot', **result}), flush=True)
+            recovered = alert.succeeded()
+            if recovered: print(json.dumps(recovered), flush=True)
             event_type, code, outcome = 'uncrash.snapshot_completed', None, 'SUCCEEDED'
             subject = 'snapshot:' + result['snapshot']
         except (OSError, ValueError) as exc:
@@ -244,6 +248,8 @@ def run_daemon(store, config, *, stop=None, display=None):
             subject = 'application:uncrash'
             print(json.dumps({'event': 'capture-failed', 'code': code,
                               'action': 'retry-at-next-snapshot-interval'}), flush=True)
+            raised = alert.failed(code)
+            if raised: print(json.dumps(raised), flush=True)
         try:
             from .events import append_event
             append_event(store.root, event_type=event_type, code=code, outcome=outcome,
