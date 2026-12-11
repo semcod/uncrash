@@ -153,6 +153,18 @@ def _main(argv=None):
     export.add_argument('snapshot', nargs='?', default='latest')
     action = sub.add_parser('action')
     action.add_argument('uri')
+    terminal = sub.add_parser('terminal', help='Reopen agent conversations (claude, cline, codex, opencode) in terminal tabs or windows',
+                              description='Examples: uncrash terminal all --last restart; uncrash terminal claude cline --last 2h --open-as window')
+    terminal.add_argument('providers', nargs='*', default=['all'], help='all (default) or any of: claude cline codex opencode')
+    terminal.add_argument('--last', default='restart', help='restart (default: what was open before this boot) or a window such as 30m, 2h, 1d')
+    terminal.add_argument('--snapshot', help='Use the conversations live in this snapshot ID instead of the pre-restart one')
+    terminal.add_argument('--grace', default='15m', help='Activity before the snapshot that still counts (restart/snapshot modes)')
+    terminal.add_argument('--open-as', choices=['tab', 'window', 'project'], default='tab',
+                          help='tab: one window; window: one window each; project: one window per directory')
+    terminal.add_argument('--limit', type=int, default=40)
+    terminal.add_argument('--include-open', action='store_true', help='Also reopen conversations that are already open')
+    terminal.add_argument('--dry-run', action='store_true', help='Show the plan without opening anything')
+    terminal.add_argument('--json', action='store_true')
     args = parser.parse_args(argv)
 
     try:
@@ -337,6 +349,26 @@ def _main(argv=None):
             result = export_bundle(store, args.snapshot, args.destination)
         elif args.command == 'list':
             result = store.list()
+        elif args.command == 'terminal':
+            from .conversations import launch, select_conversations
+            plan = select_conversations(store, providers=args.providers, last=args.last, snapshot=args.snapshot,
+                                        grace=args.grace, include_open=args.include_open, limit=args.limit)
+            outcome = launch(plan['conversations'], args.open_as, dry_run=args.dry_run)
+            result = {**plan, 'conversations': [c.to_dict() for c in plan['conversations']],
+                      'open_as': args.open_as, 'launch': outcome}
+            if not args.json:
+                basis = plan['basis']
+                print(f"uncrash terminal: {len(plan['conversations'])} conversation(s), --last {basis['last']}"
+                      + (f", snapshot {basis['snapshot']}" if basis.get('snapshot') else '')
+                      + f" [{basis['since']} .. {basis['until']}]")
+                for c in result['conversations']:
+                    print(f"  {c['provider']:<8} {c['binding']:<8} {c['cwd']}\n           {c['resume_command']}")
+                if plan['skipped_open']:
+                    print(f"  already open, skipped: {len(plan['skipped_open'])}")
+                if plan['truncated']:
+                    print(f"  over --limit, not opened: {plan['truncated']}")
+                print(f"  {outcome['status']} ({args.open_as})")
+                return 0
         elif args.command == 'preview':
             from .preview import preview_snapshot
             result = preview_snapshot(store, args.snapshot, config,

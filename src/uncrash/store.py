@@ -407,6 +407,11 @@ class Store:
                 manifest['jetbrains'] = jetbrains_state()
                 from .diagnostics import session_hosts
                 manifest['session_hosts'] = session_hosts()
+                try:
+                    from .conversations import bind_session_hosts
+                    bind_session_hosts(manifest['session_hosts'])
+                except (OSError, ValueError, RecoveryError):
+                    pass  # binding is best-effort evidence; capture must not fail on it
             total = 0
             try:
                 for app in selected:
