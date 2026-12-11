@@ -58,6 +58,14 @@
       "minimumLevel": "S5"
     },
     {
+      "id": "wellmanifest/python",
+      "minimumLevel": "S1"
+    },
+    {
+      "id": "wellmanifest/semver",
+      "minimumLevel": "S1"
+    },
+    {
       "id": "wellmanifest/skills",
       "minimumLevel": "S3"
     },
