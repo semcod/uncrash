@@ -126,6 +126,31 @@ def profiles(config):
     return result
 
 
+SQLITE_SIDECARS = ('-wal', '-journal')
+# A timestamp this close to the read may still share a coarse kernel tick with a later write.
+SQLITE_RACY_NS = 2_000_000_000
+
+
+def sqlite_source_signature(path, *, now_ns=None):
+    """Stat tuple of a database and its sidecars; None when too fresh to prove unchanged later."""
+    now_ns = time.time_ns() if now_ns is None else now_ns
+    signature = []
+    for suffix in ('',) + SQLITE_SIDECARS:
+        try:
+            info = os.stat(str(path)+suffix, follow_symlinks=False)
+        except FileNotFoundError:
+            signature.append(None); continue
+        if not stat.S_ISREG(info.st_mode):
+            return None
+        if suffix and info.st_size == 0:
+            # A frameless sidecar (one a read-only open creates) holds no data, like an absent one.
+            signature.append(None); continue
+        if max(info.st_mtime_ns, info.st_ctime_ns) > now_ns - SQLITE_RACY_NS:
+            return None
+        signature.append([info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns])
+    return signature
+
+
 def sqlite_snapshot(path, file_limit, *, deadline=None):
     """Online backup includes committed WAL data without writing plaintext temp files."""
     from .configuration import runtime_settings
@@ -325,6 +350,40 @@ class Store:
             raise RecoveryError('Invalid snapshot key')
         return key
 
+    @staticmethod
+    def _reuse_sqlite(app_id, rel, path, old, signature, previous_path, stage, before):
+        """Hardlink the previous plain blob when the database and its sidecars are provably unchanged.
+
+        Skips the online backup, which reads and buffers the whole database every interval.
+        """
+        if (signature is None or previous_path is None or old.get('source_signature') != signature
+                or old.get('capture_method') != 'sqlite-online-backup'
+                or not re.fullmatch(r'[a-f0-9]{64}', str(old.get('sha256', '')))
+                or not isinstance(old.get('size'), int)):
+            return None
+        if [before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns] != signature[0]:
+            return None
+        blob = hashlib.sha256((app_id+'/'+rel).encode()).hexdigest()+'.blob'
+        if old.get('blob') != blob:
+            return None
+        cached = no_links(previous_path/blob)
+        try:
+            info = cached.stat(follow_symlinks=False)
+        except FileNotFoundError:
+            return None
+        if (not stat.S_ISREG(info.st_mode) or info.st_size != old.get('blob_size')
+                or info.st_mtime_ns != old.get('blob_mtime_ns')):
+            return None
+        os.link(cached, stage/blob, follow_symlinks=False)
+        linked = (stage/blob).stat(follow_symlinks=False)
+        if (linked.st_dev, linked.st_ino) != (info.st_dev, info.st_ino) or sqlite_source_signature(path) != signature:
+            (stage/blob).unlink()
+            return None
+        return {'path': rel, 'blob': blob, 'size': old['size'], 'sha256': old['sha256'],
+            'executable': bool(before.st_mode & stat.S_IXUSR), 'capture_method': 'sqlite-online-backup',
+            'encoding': old.get('encoding', 'raw'), 'copy_method': 'cached-unchanged-sqlite',
+            'blob_size': linked.st_size, 'blob_mtime_ns': linked.st_mtime_ns, 'source_signature': signature}
+
     def aad(self, snapshot, label):
         return json.dumps(['uncrash.encrypted-snapshot/v1', self.origin, snapshot, label], separators=(',', ':')).encode()
 
@@ -483,11 +542,24 @@ class Store:
                                     total += before.st_size
                                     if total > limit: raise RecoveryError('Snapshot byte budget exceeded')
                                     continue
+                                source_signature = None
                                 if is_sqlite:
                                     if stream.read(16) != b'SQLite format 3\x00':
                                         raise RecoveryError('Configured SQLite file is not a SQLite database')
-                                    data = sqlite_snapshot(path, file_limit) if deadline is None else sqlite_snapshot(path, file_limit, deadline=deadline)
                                     if rel in databases: captured_databases.add(rel)
+                                    source_signature = sqlite_source_signature(path)
+                                    old = old_files.get((app['id'], rel), {})
+                                    reused_record = self._reuse_sqlite(app['id'], rel, path, old, source_signature,
+                                        previous_path, stage, before)
+                                    if reused_record is not None:
+                                        total += reused_record['size']
+                                        if total > limit:
+                                            raise RecoveryError('Snapshot byte budget exceeded')
+                                        files.append(reused_record)
+                                        continue
+                                    data = sqlite_snapshot(path, file_limit) if deadline is None else sqlite_snapshot(path, file_limit, deadline=deadline)
+                                    if source_signature is not None and sqlite_source_signature(path) != source_signature:
+                                        source_signature = None  # written during the backup: never trust it for reuse
                                 else:
                                     data = stream.read(file_limit+1)
                                 after = os.fstat(stream.fileno())
@@ -523,6 +595,8 @@ class Store:
                                 'capture_method': 'sqlite-online-backup' if is_sqlite else 'stable-file-read', 'encoding': encoding,
                                 'copy_method': 'cached-hardlink' if reused else 'python-write',
                                 'blob_size': info.st_size, 'blob_mtime_ns': info.st_mtime_ns})
+                            if source_signature is not None:
+                                files[-1]['source_signature'] = source_signature
                     if captured_databases != databases:
                         raise RecoveryError('A configured SQLite backup file is missing or excluded')
                     manifest['profiles'].append({'id': app['id'], 'files': files, 'directories': directories, 'excluded_entries': skipped})
