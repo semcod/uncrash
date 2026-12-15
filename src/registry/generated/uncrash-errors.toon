@@ -1,0 +1,15 @@
+# wellmanifest.registry/toon@1 projection=UNCRASH_ERRORS_V1 schema=wellmanifest.registry/errors/v1
+entries[13]{id,uri,source_kind,effects}:
+  UNCRASH-BACKUP-STALE,artifact://UNCRASH-BACKUP-STALE,artifact,read
+  UNCRASH-CAPTURE-BUDGET,artifact://UNCRASH-CAPTURE-BUDGET,artifact,read
+  UNCRASH-CAPTURE-FAILED,artifact://UNCRASH-CAPTURE-FAILED,artifact,read
+  UNCRASH-HOST-BINDING-UNKNOWN,artifact://UNCRASH-HOST-BINDING-UNKNOWN,artifact,read
+  UNCRASH-LOG-INVALID,artifact://UNCRASH-LOG-INVALID,artifact,read
+  UNCRASH-MANIFEST-INVALID,artifact://UNCRASH-MANIFEST-INVALID,artifact,read
+  UNCRASH-MANIFEST-UNVERIFIED,artifact://UNCRASH-MANIFEST-UNVERIFIED,artifact,read
+  UNCRASH-NATIVE-FAILED,artifact://UNCRASH-NATIVE-FAILED,artifact,read
+  UNCRASH-SESSION-FILE-MISSING,artifact://UNCRASH-SESSION-FILE-MISSING,artifact,read
+  UNCRASH-SOURCE-CHANGED,artifact://UNCRASH-SOURCE-CHANGED,artifact,read
+  UNCRASH-SOURCE-UNREADABLE,artifact://UNCRASH-SOURCE-UNREADABLE,artifact,read
+  UNCRASH-SQLITE-BACKUP,artifact://UNCRASH-SQLITE-BACKUP,artifact,read
+  UNCRASH-STORAGE-FULL,artifact://UNCRASH-STORAGE-FULL,artifact,read

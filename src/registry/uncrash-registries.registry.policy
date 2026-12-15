@@ -1,0 +1,52 @@
+DOCUMENT SEMCOD_UNCRASH_REGISTRIES
+VERSION 1
+LANGUAGE EN
+MODE STRICT
+PURPOSE "Declarative Policy DSL v1.1 registry rules for semcod/uncrash error catalog and API endpoint registry"
+POLICY "wellmanifest.registry/policy/v1"
+
+SOURCE UNCRASH_ERROR_CATALOG
+  KIND = "artifact"
+  ADAPTER = "json-entries@v1"
+  COLLECTION_KEY = "diagnosticCodes"
+  ROOTS = ["errors/logs-error-catalog.v1.json"]
+  SYMLINKS = "forbid"
+  PIN_MODE = "content-sha256"
+END
+
+SOURCE UNCRASH_API_ENDPOINTS
+  KIND = "soa-service"
+  ADAPTER = "json-entries@v1"
+  COLLECTION_KEY = "endpoints"
+  ROOTS = [".governance/api-registry.json"]
+  SYMLINKS = "forbid"
+  PIN_MODE = "content-sha256"
+END
+
+PROJECTION UNCRASH_ERRORS_V1
+  SCHEMA = "wellmanifest.registry/errors/v1"
+  FORMAT = "repo-json@1"
+  OUTPUT = "src/registry/generated/uncrash-errors.projection.json"
+  ALSO_EMIT = ["toon@1"]
+  SORT_BY = ["id"]
+END
+
+PROJECTION UNCRASH_API_ENDPOINTS_V1
+  SCHEMA = "wellmanifest.registry/soa/v1"
+  FORMAT = "repo-json@1"
+  OUTPUT = "src/registry/generated/uncrash-api-endpoints.projection.json"
+  ALSO_EMIT = ["toon@1"]
+  SORT_BY = ["id"]
+END
+
+RULE REG-SEC-001 TYPE FORBIDDEN
+WHEN ENTRY.HAS_SECRET_LITERAL = TRUE OR ENTRY.IS_SYMLINK = TRUE
+FORBID INCLUDE
+
+RULE REG-ERR-001 TYPE REQUIRED
+WHEN ENTRY.SOURCE_ID = "UNCRASH_ERROR_CATALOG" AND ENTRY.ID != ""
+DO INCLUDE TARGET = UNCRASH_ERRORS_V1
+
+RULE REG-API-001 TYPE REQUIRED
+WHEN ENTRY.SOURCE_ID = "UNCRASH_API_ENDPOINTS" AND ENTRY.ID != ""
+DO INCLUDE TARGET = UNCRASH_API_ENDPOINTS_V1

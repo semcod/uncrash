@@ -1,0 +1,170 @@
+{
+  "authority": "catalog_only_no_execution_grant",
+  "entries": [
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-BACKUP-STALE",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-BACKUP-STALE"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-CAPTURE-BUDGET",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-CAPTURE-BUDGET"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-CAPTURE-FAILED",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-CAPTURE-FAILED"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-HOST-BINDING-UNKNOWN",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-HOST-BINDING-UNKNOWN"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-LOG-INVALID",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-LOG-INVALID"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-MANIFEST-INVALID",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-MANIFEST-INVALID"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-MANIFEST-UNVERIFIED",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-MANIFEST-UNVERIFIED"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-NATIVE-FAILED",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-NATIVE-FAILED"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-SESSION-FILE-MISSING",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-SESSION-FILE-MISSING"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-SOURCE-CHANGED",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-SOURCE-CHANGED"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-SOURCE-UNREADABLE",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-SOURCE-UNREADABLE"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-SQLITE-BACKUP",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-SQLITE-BACKUP"
+    },
+    {
+      "content_sha256": "sha256:c4f93dcfe719f2784d8fdaebb48c33123b6c1e7c6a8fae53bbf9dc5f53fbbfc9",
+      "effects": [
+        "read"
+      ],
+      "id": "UNCRASH-STORAGE-FULL",
+      "scheme": "artifact",
+      "source_id": "UNCRASH_ERROR_CATALOG",
+      "source_kind": "artifact",
+      "source_path": "errors/logs-error-catalog.v1.json",
+      "uri": "artifact://UNCRASH-STORAGE-FULL"
+    }
+  ],
+  "entry_count": 13,
+  "generated_by": "wellmanifest-registry/0.1.0",
+  "grants_execution_authority": false,
+  "projection_id": "UNCRASH_ERRORS_V1",
+  "schema": "wellmanifest.registry/projection/v1",
+  "source_dsl": "src/registry/uncrash-registries.registry.policy",
+  "spec_sha256": "sha256:3daefee5c8464ec8a9cfa54c1080291653aa458ae9db80e586d849bad905a340",
+  "target_schema": "wellmanifest.registry/errors/v1",
+  "ttl": null
+}
