@@ -1,0 +1,23 @@
+{
+  "artifactSha256": "sha256:9859d8228fa772d11aa7dcae02292f19374f0d72f28d38e4f4b1249226d88ac9",
+  "entryCount": 36,
+  "extraArtifacts": [
+    {
+      "artifactSha256": "sha256:351411d7f190f508d2cabcfb367a4d8fb0e8f945c3da8db539dda0320b14c158",
+      "format": "toon@1",
+      "path": "src/registry/generated/uncrash-api-endpoints.toon"
+    }
+  ],
+  "generator": {
+    "name": "wellmanifest-registry",
+    "version": "0.1.0"
+  },
+  "projectionId": "UNCRASH_API_ENDPOINTS_V1",
+  "schema": "wellmanifest.registry/sidecar/v1",
+  "semanticSha256": "sha256:94dcef4526da903a862430d397e2bf40bd676aafae5f827063cc7361d97dbd43",
+  "source": "src/registry/uncrash-registries.registry.policy",
+  "specSha256": "sha256:3daefee5c8464ec8a9cfa54c1080291653aa458ae9db80e586d849bad905a340",
+  "target": "src/registry/generated/uncrash-api-endpoints.projection.json",
+  "targetFormat": "repo-json@1",
+  "targetSchema": "wellmanifest.registry/soa/v1"
+}

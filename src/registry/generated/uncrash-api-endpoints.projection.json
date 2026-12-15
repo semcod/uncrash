@@ -1,0 +1,410 @@
+{
+  "authority": "catalog_only_no_execution_grant",
+  "entries": [
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.apps.close#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.apps.close#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.apps.close#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.apps.close#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.apps.close#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.apps.close#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.apps.list#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.apps.list#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.apps.list#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.apps.list#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.apps.list#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.apps.list#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.health.inspect#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.health.inspect#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.health.inspect#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.health.inspect#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.health.inspect#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.health.inspect#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.jetbrains.state#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.jetbrains.state#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.jetbrains.state#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.jetbrains.state#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.jetbrains.state#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.jetbrains.state#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.launch_tabs#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.launch_tabs#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.launch_tabs#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.launch_tabs#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.launch_tabs#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.launch_tabs#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.list#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.list#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.list#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.list#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.list#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.list#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.preview#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.preview#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.preview#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.preview#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.snapshots.preview#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.snapshots.preview#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.applications#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.applications#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.applications#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.applications#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.gpu#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.gpu#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.gpu#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.gpu#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.inventory#cli",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.inventory#cli"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.inventory#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.inventory#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.system.inventory#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.system.inventory#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.virtualization.engines#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.virtualization.engines#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.virtualization.engines#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.virtualization.engines#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.workspaces.close#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.workspaces.close#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.workspaces.close#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.workspaces.close#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.workspaces.create#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.workspaces.create#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.workspaces.create#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.workspaces.create#rest"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.workspaces.list#mcp",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.workspaces.list#mcp"
+    },
+    {
+      "content_sha256": "sha256:209c5938a04a2e9ffafe3ff75df10928360354340a392cc35ac607b9f72e4e4f",
+      "effects": [
+        "read"
+      ],
+      "id": "uncrash.workspaces.list#rest",
+      "source_id": "UNCRASH_API_ENDPOINTS",
+      "source_kind": "soa-service",
+      "source_path": ".governance/api-registry.json",
+      "uri": "soa-service://uncrash.workspaces.list#rest"
+    }
+  ],
+  "entry_count": 36,
+  "generated_by": "wellmanifest-registry/0.1.0",
+  "grants_execution_authority": false,
+  "projection_id": "UNCRASH_API_ENDPOINTS_V1",
+  "schema": "wellmanifest.registry/projection/v1",
+  "source_dsl": "src/registry/uncrash-registries.registry.policy",
+  "spec_sha256": "sha256:3daefee5c8464ec8a9cfa54c1080291653aa458ae9db80e586d849bad905a340",
+  "target_schema": "wellmanifest.registry/soa/v1",
+  "ttl": null
+}

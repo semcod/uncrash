@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-066",
+  "summary": "Adopt wellmanifest/registry Policy DSL v1.1 for errors/logs-error-catalog.v1.json and .governance/api-registry.json (PLF-35610)",
+  "workstream": "application",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-066/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "src/registry/**",
+    "tests/test_uncrash_registries_dsl.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "2c8e26ce4aa63870088a3fa3b3ee19b388ff4a0b",
+    "targetBranch": "main",
+    "outcome": "Adopt declarative wellmanifest/registry Policy DSL v1.1 compilation for errors/logs-error-catalog.v1.json (13 diagnosticCodes) and .governance/api-registry.json (36 endpoints) with deterministic JSON/TOON projections and automated parity tests.",
+    "nonGoals": [
+      "Modify errors/logs-error-catalog.v1.json, .governance/api-registry.json, or runtime uncrash Python behavior."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxAffectedComponents": 2,
+      "maxImplementationFiles": 8,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Author src/registry/uncrash-registries.registry.policy targeting both catalogs via json-entries@v1 and ENTRY.SOURCE_ID routing, emit two repo-json@1 + toon@1 projections under src/registry/generated/, and validate digests in tests/test_uncrash_registries_dsl.py.",
+      "components": [
+        {
+          "name": "uncrash-registries-policy-dsl",
+          "paths": [
+            "src/registry/**"
+          ]
+        },
+        {
+          "name": "uncrash-registries-dsl-tests",
+          "paths": [
+            "tests/test_uncrash_registries_dsl.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the commit to remove the Policy DSL specification, generated artifacts, and verification tests."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_uncrash_registries_dsl.py tests/test_api_registry_drift.py",
+          "./project/governance-check.sh --actor agent --base origin/main --head HEAD",
+          "wellman check"
+        ],
+        "evidence": "Registry DSL validation, build, check, verify, js/registry-check.mjs, pytest, governance check, and wellman check pass."
+      }
+    ]
+  }
+}
