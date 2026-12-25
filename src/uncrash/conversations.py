@@ -21,17 +21,18 @@ from urllib.parse import quote
 
 from .store import RecoveryError
 
-PROVIDERS = ('claude', 'cline', 'codex', 'opencode')
+PROVIDERS = ('agy', 'claude', 'cline', 'codex', 'opencode')
 ID_PATTERN = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{5,95}')
 DURATION = re.compile(r'(\d+)([mhd])')
 OPEN_AS = ('tab', 'window', 'project')
 # Providers whose TUIs share one SQLite file: concurrent cold starts collide on
 # its write lock ("database is locked"), so their launches are spaced further.
-SHARED_STORE_DELAY = {'opencode': 4.0}
+SHARED_STORE_DELAY = {'opencode': 4.0, 'agy': 2.0}
 DEFAULT_DELAY = 0.7
 EARLY_EXIT_SECONDS = 10
 RETRY_DELAY_SECONDS = 5
 META_LIMIT = 4 * 1024**2
+HISTORY_TAIL = 16 * 1024**2
 
 
 @dataclass
@@ -266,11 +267,99 @@ def opencode_conversations(home, since, until):
             yield Conversation('opencode', sid, directory, updated / 1000, title=title, started=created / 1000)
 
 
-READERS = {'claude': claude_conversations, 'cline': cline_conversations,
+AGY_ROOT = '.gemini/antigravity-cli'
+AGY_LOCK = re.compile(r'([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.lock')
+
+
+def agy_history(home):
+    """Interactive prompts by conversation: first and last prompt time and the
+    last workspace. One-shot ``agy --print`` runs are not in this file."""
+    found = {}
+    try:
+        with open(Path(home) / AGY_ROOT / 'history.jsonl', 'rb') as stream:
+            size = stream.seek(0, os.SEEK_END)
+            stream.seek(max(0, size - HISTORY_TAIL))
+            if size > HISTORY_TAIL:
+                stream.readline()
+            lines = stream.read(HISTORY_TAIL).splitlines()
+    except OSError:
+        return found
+    for line in lines:
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(record, dict):
+            continue
+        sid, cwd, when = record.get('conversationId'), record.get('workspace'), _timestamp(record.get('timestamp'))
+        if isinstance(sid, str) and sid and isinstance(cwd, str) and cwd and when:
+            started, last, _ = found.get(sid, (when, when, cwd))
+            found[sid] = (min(started, when), max(last, when), cwd)
+    return found
+
+
+def _agy_summaries(home, ids):
+    """Title and last change, which moves on while a long answer is running."""
+    database = Path(home) / AGY_ROOT / 'conversation_summaries.db'
+    if not ids or not database.is_file():
+        return {}
+    ids, rows = list(ids), []
+    try:
+        connection = sqlite3.connect('file:' + quote(str(database), safe='/') + '?mode=ro', uri=True, timeout=2)
+        try:
+            for index in range(0, len(ids), 500):
+                part = ids[index:index + 500]
+                rows += connection.execute(
+                    'SELECT conversation_id, title, last_modified_time FROM conversation_summaries '
+                    f"WHERE conversation_id IN ({','.join('?' * len(part))})", part).fetchall()
+        finally:
+            connection.close()
+    except sqlite3.Error:
+        return {}
+    return {sid: (title or None, _timestamp(changed)) for sid, title, changed in rows}
+
+
+def agy_conversations(home, since, until):
+    history = agy_history(home)
+    summaries = _agy_summaries(home, history)
+    for sid, (started, last, cwd) in history.items():
+        name, changed = summaries.get(sid, (None, None))
+        activity = max(last, changed or last)
+        if _in_window(activity, started, since, until):
+            yield Conversation('agy', sid, cwd, activity, title=name, started=started)
+
+
+def agy_pid_binding(home, pid, start_ticks, proc_root=Path('/proc'), history=None):
+    """Exact: a running agy keeps the presence lock of its conversation open.
+    Several locks count only when one of them has interactive prompts."""
+    base = Path(proc_root) / str(int(pid))
+    presence = str(Path(home) / AGY_ROOT / 'presence')
+    held = set()
+    try:
+        for link in (base / 'fd').iterdir():
+            try:
+                target = os.readlink(link)
+            except OSError:
+                continue
+            folder, _, name = target.rpartition('/')
+            match = AGY_LOCK.fullmatch(name)
+            if match and folder == presence:
+                held.add(match[1])
+        # Checked after reading: a reused PID must not lend its files.
+        if (base / 'stat').read_text().rsplit(')', 1)[1].split()[19] != str(start_ticks):
+            return None
+    except (OSError, ValueError, IndexError):
+        return None
+    if len(held) > 1:
+        held &= set(agy_history(home) if history is None else history)
+    return held.pop() if len(held) == 1 else None
+
+
+READERS = {'agy': agy_conversations, 'claude': claude_conversations, 'cline': cline_conversations,
            'codex': codex_conversations, 'opencode': opencode_conversations}
 
 
-RESUME_FLAGS = {'claude': (b'--resume', b'-r'), 'cline': (b'--id',), 'opencode': (b'-s', b'--session'),
+RESUME_FLAGS = {'agy': (b'--conversation', b'--resume', b'-r'), 'claude': (b'--resume', b'-r'), 'cline': (b'--id',), 'opencode': (b'-s', b'--session'),
                 'codex': (b'resume',)}
 
 
@@ -296,7 +385,8 @@ def argv_binding(provider, pid, start_ticks, proc_root=Path('/proc')):
 def bind_session_hosts(hosts, home=None, proc_root=Path('/proc')):
     """Attach exact conversation IDs to a session_hosts observation.
 
-    Claude clients bind through their own PID file fenced by the process start.
+    Claude clients bind through their own PID file fenced by the process start,
+    agy clients through the presence lock they hold open.
     Cline sessions bind to the observed hub; a client is attached only when it
     is the single client in the session's directory. Every live conversation is
     listed under ``conversations``, attached to a tab or not."""
@@ -312,6 +402,11 @@ def bind_session_hosts(hosts, home=None, proc_root=Path('/proc')):
                 row['conversation_binding'] = 'exact-pid-file'
                 live.append(Conversation('claude', bound[0], row.get('cwd') or bound[2] or str(home),
                                          observed, 'exact', config_dir=config))
+        elif row.get('provider') == 'agy' and row.get('role') == 'client':
+            sid = agy_pid_binding(home, row.get('pid', 0), row.get('start_ticks'), proc_root)
+            if sid:
+                row['conversation_id'], row['conversation_binding'] = sid, 'exact-presence-lock'
+                live.append(Conversation('agy', sid, row.get('cwd') or str(home), observed, 'exact'))
     hub = any(r.get('provider') == 'cline' and r.get('role') == 'server' for r in rows)
     sessions = list(cline_live(home, observed)) if hub else []
     clients = [r for r in rows if r.get('provider') == 'cline' and r.get('role') == 'client']
@@ -392,6 +487,31 @@ def infer_unbound_clients(manifest, home, wanted, chosen):
     return inferred
 
 
+def unrestored_clients(manifest, wanted, chosen):
+    """Interactive clients seen in the snapshot that no conversation covers, so
+    a plan never looks complete when a tool was left out."""
+    bound = {(c.provider, c.id) for c in chosen}
+    spare, missing = {}, {}
+    for conv in chosen:
+        key = (conv.provider, conv.cwd)
+        spare[key] = spare.get(key, 0) + 1
+    rows = [r for r in (manifest.get('session_hosts') or {}).get('processes', [])
+            if isinstance(r, dict) and r.get('role') == 'client' and r.get('terminal') and r.get('provider')
+            and (r['provider'] in wanted or r['provider'] not in PROVIDERS)]
+    # Clients with a known conversation first: they use up their own entry.
+    for row in sorted(rows, key=lambda r: not r.get('conversation_id')):
+        key = (row['provider'], row.get('cwd') or '')
+        if row.get('conversation_id'):
+            covered = (row['provider'], row['conversation_id']) in bound
+        else:
+            covered = spare.get(key, 0) > 0
+        if covered:
+            spare[key] = spare.get(key, 0) - 1
+        else:
+            missing[key] = missing.get(key, 0) + 1
+    return [{'provider': p, 'cwd': cwd, 'count': n} for (p, cwd), n in sorted(missing.items())]
+
+
 def current_boot(proc_root=Path('/proc')):
     boot_id = (Path(proc_root) / 'sys/kernel/random/boot_id').read_text().strip()
     for line in (Path(proc_root) / 'stat').read_text().splitlines():
@@ -415,8 +535,10 @@ def pre_restart_snapshot(store, boot_id):
 
 def open_conversation_ids(home, proc_root=Path('/proc')):
     """IDs already open now: any own process naming them, Claude PID files of
-    running processes, and Cline sessions whose hub is still running."""
+    running processes, presence locks held by agy, and Cline sessions whose hub
+    is still running."""
     found, alive, hub = set(), set(), False
+    history = None
     for path in Path(proc_root).iterdir():
         if not path.name.isdecimal():
             continue
@@ -429,6 +551,15 @@ def open_conversation_ids(home, proc_root=Path('/proc')):
         alive.add(int(path.name))
         hub = hub or b'\0--cline-hub-daemon' in args
         found.update(m.decode() for m in re.findall(rb'[A-Za-z0-9_-]{6,96}', args))
+        if args.split(b'\0', 1)[0].rpartition(b'/')[2] == b'agy':
+            try:
+                start = (path / 'stat').read_text().rsplit(')', 1)[1].split()[19]
+            except (OSError, IndexError):
+                continue
+            history = agy_history(home) if history is None else history
+            held = agy_pid_binding(home, path.name, start, proc_root, history)
+            if held:
+                found.add(held)
     for config in claude_config_dirs(home):
         for path in (config / 'sessions').glob('*.json'):
             try:
@@ -467,7 +598,7 @@ def select_conversations(store, *, providers=('all',), last='restart', snapshot=
     if unknown:
         raise RecoveryError('Unknown provider: ' + ', '.join(unknown))
     now = now or time.time()
-    found, basis = [], {'last': last}
+    found, basis, manifest = [], {'last': last}, None
     if last == 'restart' or snapshot:
         if snapshot:
             _, _, _, manifest = store.load(snapshot)
@@ -490,6 +621,7 @@ def select_conversations(store, *, providers=('all',), last='restart', snapshot=
                  until=datetime.fromtimestamp(until, timezone.utc).isoformat())
     chosen = [c for c in _dedupe(found) if c.provider in wanted and ID_PATTERN.fullmatch(c.id)
               and Path(c.cwd).is_absolute()]
+    unrestored = unrestored_clients(manifest, wanted, chosen) if manifest else []
     skipped_open = []
     if not include_open:
         opened = open_conversation_ids(home, proc_root)
@@ -497,7 +629,7 @@ def select_conversations(store, *, providers=('all',), last='restart', snapshot=
         chosen = [c for c in chosen if c.id not in opened]
     return {'schema': 'uncrash.conversation-plan/v1', 'basis': basis, 'providers': list(wanted),
             'conversations': chosen[:limit], 'truncated': max(0, len(chosen) - limit),
-            'skipped_open': skipped_open}
+            'skipped_open': skipped_open, 'unrestored': unrestored}
 
 
 def resume_command(conv):
@@ -509,7 +641,7 @@ def resume_command(conv):
         if conv.config_dir and Path(conv.config_dir) != Path.home() / '.claude':
             prefix = 'CLAUDE_CONFIG_DIR=' + shlex.quote(conv.config_dir) + ' '
         return f'{prefix}claude --resume {sid}'
-    return {'cline': f'cline -i --id {sid}', 'codex': f'codex resume {sid}',
+    return {'agy': f'agy --conversation {sid}', 'cline': f'cline -i --id {sid}', 'codex': f'codex resume {sid}',
             'opencode': f'opencode -s {sid}'}[conv.provider]
 
 

@@ -25,8 +25,9 @@ SERVER_ARGS = {b'app-server', b'--cline-hub-daemon', b'--chrome-native-host'}
 
 def executable_provider(exe):
     """Provider from the executable path: a bare provider name, or a native
-    versioned install such as ~/.local/share/claude/versions/2.1.341."""
-    path = Path(exe)
+    versioned install such as ~/.local/share/claude/versions/2.1.341. Linux marks
+    a program file replaced by a self-update as deleted; the process still runs."""
+    path = Path(str(exe).removesuffix(' (deleted)'))
     if path.name in PROVIDERS:
         return path.name
     if path.parent.name == 'versions' and path.parent.parent.name in PROVIDERS:

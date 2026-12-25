@@ -228,3 +228,111 @@ def test_launch_staggers_providers_sharing_one_sqlite_store(monkeypatch):
     assert result['status'] == 'launched' and len(started) == 4
     assert slept == [cv.DEFAULT_DELAY, cv.SHARED_STORE_DELAY['opencode'], cv.SHARED_STORE_DELAY['opencode']]
     assert cv.launch(convs, dry_run=True, popen=None)['status'] == 'planned'
+
+
+# ticket-069: agy (Antigravity CLI)
+
+A1 = '11111111-aaaa-4aaa-8aaa-111111111111'
+A2 = '22222222-aaaa-4aaa-8aaa-222222222222'
+A3 = '33333333-aaaa-4aaa-8aaa-333333333333'
+
+
+def agy_store(home, prompts, summaries=()):
+    root = home / cv.AGY_ROOT
+    (root / 'presence').mkdir(parents=True, exist_ok=True)
+    lines = [json.dumps({'display': 'secret prompt', 'timestamp': int(ts * 1000), 'workspace': cwd,
+                         'conversationId': sid}) for sid, cwd, ts in prompts]
+    (root / 'history.jsonl').write_text('not json\n[]\n' + '\n'.join(lines) + '\n')
+    con = sqlite3.connect(root / 'conversation_summaries.db')
+    con.execute('CREATE TABLE conversation_summaries (conversation_id TEXT, title TEXT, last_modified_time TEXT)')
+    con.executemany('INSERT INTO conversation_summaries VALUES (?,?,?)',
+                    [(sid, title, datetime.fromtimestamp(ts, timezone.utc).isoformat(' ')) for sid, title, ts in summaries])
+    con.commit(); con.close()
+
+
+def agy_proc(root, home, pid, start, held, args=(b'agy',)):
+    p = proc(root, pid, start, list(args))
+    (p / 'fd').mkdir()
+    (p / 'fd/9').symlink_to(home / cv.AGY_ROOT / 'log/cli.log')
+    for number, sid in enumerate(held, 10):
+        (p / f'fd/{number}').symlink_to(home / cv.AGY_ROOT / 'presence' / f'{sid}.lock')
+    return p
+
+
+def agy_row(pid, start, cwd='/w', **extra):
+    return {'provider': 'agy', 'role': 'client', 'pid': pid, 'start_ticks': str(start), 'cwd': cwd,
+            'terminal': f'/dev/pts/{pid}', **extra}
+
+
+def test_agy_presence_lock_binding_is_exact_and_fenced(tmp_path):
+    home, root = tmp_path / 'home', tmp_path / 'proc'
+    agy_store(home, [(A1, '/w', OBSERVED)])
+    agy_proc(root, home, 5, 77, [A1])
+    agy_proc(root, home, 6, 78, [A1, A2])  # A2 has no interactive prompt
+    agy_proc(root, home, 7, 79, [A2, A3])  # ambiguous
+    agy_proc(root, home, 8, 80, [])
+    assert cv.agy_pid_binding(home, 5, '77', root) == A1
+    assert cv.agy_pid_binding(home, 5, '76', root) is None
+    assert cv.agy_pid_binding(home, 6, '78', root) == A1
+    assert cv.agy_pid_binding(home, 7, '79', root) is None
+    assert cv.agy_pid_binding(home, 8, '80', root) is None
+    assert cv.agy_pid_binding(home, 999, '1', root) is None
+    # A lock of the same name elsewhere is not a presence lock.
+    other = proc(root, 9, 81, [b'agy'])
+    (other / 'fd').mkdir()
+    (other / 'fd/3').symlink_to(tmp_path / 'elsewhere' / f'{A1}.lock')
+    assert cv.agy_pid_binding(home, 9, '81', root) is None
+
+
+def test_agy_capture_prefers_the_lock_and_falls_back_to_argv(tmp_path):
+    home, root = tmp_path / 'home', tmp_path / 'proc'
+    agy_store(home, [(A1, '/w', OBSERVED), (A2, '/w', OBSERVED)])
+    # Started with A2, then switched to A1 inside the TUI.
+    agy_proc(root, home, 5, 77, [A1], (b'agy', b'--conversation', A2.encode()))
+    agy_proc(root, home, 6, 78, [], (b'agy', b'--conversation', A3.encode()))
+    hosts = {'observed_at': iso(OBSERVED), 'processes': [agy_row(5, 77), agy_row(6, 78)]}
+    cv.bind_session_hosts(hosts, home, root)
+    assert [(r['conversation_id'], r['conversation_binding']) for r in hosts['processes']] == [
+        (A1, 'exact-presence-lock'), (A3, 'exact-argv')]
+    assert {(c['provider'], c['id'], c['resume_command']) for c in hosts['conversations']} == {
+        ('agy', A1, f'agy --conversation {A1}'), ('agy', A3, f'agy --conversation {A3}')}
+    assert 'secret prompt' not in json.dumps(hosts)
+
+
+def test_agy_history_window_uses_last_change_and_skips_print_runs(tmp_path):
+    home = tmp_path / 'home'
+    old = OBSERVED - 3 * 3600
+    agy_store(home, [(A1, '/old', old), (A1, '/w', old + 60), (A2, '/w', old)],
+              [(A1, 'Long answer', OBSERVED), (A2, 'Idle', old), (A3, 'Print run', OBSERVED)])
+    (found,) = cv.agy_conversations(home, OBSERVED - 900, BOOT)
+    assert (found.id, found.cwd, found.title, found.started) == (A1, '/w', 'Long answer', old)
+    assert found.last_activity == pytest.approx(OBSERVED, abs=1)
+    (home / cv.AGY_ROOT / 'conversation_summaries.db').write_bytes(b'broken')
+    assert list(cv.agy_conversations(home, OBSERVED - 900, BOOT)) == []
+    assert {c.id for c in cv.agy_conversations(home, old - 1, BOOT)} == {A1, A2}
+    assert list(cv.agy_conversations(tmp_path / 'none', 0, BOOT)) == []
+
+
+def test_restart_plan_restores_agy_and_names_what_it_cannot(tmp_path):
+    home, root = tmp_path / 'home', proc_root(tmp_path)
+    old = OBSERVED - 6 * 3600
+    agy_store(home, [(A1, '/a', old), (A2, '/b', old)])
+    manifest = {'id': 's1', 'session_hosts': {
+        'boot_id': 'boot-old', 'observed_at': iso(OBSERVED),
+        'conversations': [cv.Conversation('agy', A1, '/a', OBSERVED, 'exact').to_dict()],
+        'processes': [agy_row(5, 1, '/a', conversation_id=A1), agy_row(6, 1, '/b', conversation_id=None),
+                      agy_row(7, 1, '/lost', conversation_id=None),
+                      agy_row(8, 1, '/lost', conversation_id=None),
+                      {**agy_row(9, 1, '/x'), 'provider': 'newtool'},
+                      {**agy_row(10, 1, '/x'), 'provider': 'codex'},
+                      {**agy_row(11, 1, '/x'), 'role': 'server', 'terminal': None}]}}
+    plan = cv.select_conversations(FakeStore({'s1': manifest}), providers=('agy',), home=home, proc_root=root, now=BOOT)
+    assert [(c.id, c.binding) for c in plan['conversations']] == [(A1, 'exact'), (A2, 'inferred')]
+    assert plan['unrestored'] == [{'provider': 'agy', 'cwd': '/lost', 'count': 2},
+                                  {'provider': 'newtool', 'cwd': '/x', 'count': 1}]
+    # An open conversation counts as restored, also when argv does not name it.
+    agy_proc(root, home, 50, 5, [A1])
+    again = cv.select_conversations(FakeStore({'s1': manifest}), providers=('agy',), home=home, proc_root=root, now=BOOT)
+    assert again['skipped_open'] == [A1]
+    assert [c.id for c in again['conversations']] == [A2]
+    assert again['unrestored'] == plan['unrestored']

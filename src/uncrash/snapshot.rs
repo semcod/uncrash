@@ -2453,9 +2453,10 @@ const PROVIDERS: &[&str] = &["codex", "claude", "agy", "cline", "opencode"];
 const SERVER_ARGS: &[&[u8]] = &[b"app-server", b"--cline-hub-daemon", b"--chrome-native-host"];
 
 /// Provider from the executable path: a bare provider name, or a native
-/// versioned install such as ~/.local/share/claude/versions/2.1.341.
+/// versioned install such as ~/.local/share/claude/versions/2.1.341. Linux marks
+/// a program file replaced by a self-update as deleted; the process still runs.
 fn executable_provider(exe: &str) -> Option<String> {
-    let path = Path::new(exe);
+    let path = Path::new(exe.strip_suffix(" (deleted)").unwrap_or(exe));
     let name = |p: Option<&Path>| {
         p.and_then(|p| p.file_name()).and_then(|s| s.to_str()).unwrap_or("").to_string()
     };
