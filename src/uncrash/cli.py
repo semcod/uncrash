@@ -16,6 +16,7 @@ from .runtime import Launcher, recover_at_startup, run_daemon
 from .store import RecoveryError, Store, build_native, no_links, private_dir, profiles, write_file
 from .window_control import close_one_window, require_process_consent, window_inventory
 from .health import inspect_health
+from .session_recovery import DEFAULT_MAX_BYTES, inspect_session_store
 from .installation import service_interpreter
 from .recovery import (export_bundle, import_bundle, transfer_bundle, jetbrains_state,
                        detected_gui_apps, close_gui_app, find_pycharm_executable, jetbrains_projects, restore_pycharm)
@@ -62,6 +63,9 @@ def _main(argv=None):
     parser.add_argument('--encrypt', action=argparse.BooleanOptionalAction, default=None)
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('inventory')
+    session_check = sub.add_parser('session-check', help='Read-only session store preflight conforming to wellmanifest/session-recovery')
+    session_check.add_argument('path', type=Path)
+    session_check.add_argument('--max-bytes', type=int, default=DEFAULT_MAX_BYTES)
     doctor = sub.add_parser('doctor', help='Read-only freeze risk inspection before adding application load')
     doctor.add_argument('--log-dir', type=Path)
     doctor.add_argument('--thread-dump', type=Path, help='Existing Java thread dump; does not attach to the JVM')
@@ -184,6 +188,10 @@ def _main(argv=None):
             return report['preflight_exit_code'] if args.preflight else 0
         if args.command == 'inventory':
             print(json.dumps(desktop_inventory(), ensure_ascii=False, indent=2)); return 0
+        if args.command == 'session-check':
+            report = inspect_session_store(args.path, max_bytes=args.max_bytes)
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report['status'] == 'HEALTHY' else 1
         if args.command == 'jetbrains':
             print(json.dumps(jetbrains_state(), ensure_ascii=False, indent=2)); return 0
         if args.command == 'pycharm':
