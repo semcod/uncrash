@@ -24,5 +24,4 @@ reports the path as `agy (deleted)`, and both scanners stopped recognizing it.
   was replaced while it was running.
 - [x] AC-04: The plan lists interactive clients that no conversation covers
   under `unrestored`.
-- [ ] AC-05: `uncrash terminal` prints that list and names agy in its help
-  (`src/uncrash/cli.py`, reserved by ticket-068 until PR #66 is merged).
+- [x] AC-05: `uncrash terminal` prints that list and names agy in its help.

@@ -157,9 +157,9 @@ def _main(argv=None):
     export.add_argument('snapshot', nargs='?', default='latest')
     action = sub.add_parser('action')
     action.add_argument('uri')
-    terminal = sub.add_parser('terminal', help='Reopen agent conversations (claude, cline, codex, opencode) in terminal tabs or windows',
+    terminal = sub.add_parser('terminal', help='Reopen agent conversations (agy, claude, cline, codex, opencode) in terminal tabs or windows',
                               description='Examples: uncrash terminal all --last restart; uncrash terminal claude cline --last 2h --open-as window')
-    terminal.add_argument('providers', nargs='*', default=['all'], help='all (default) or any of: claude cline codex opencode')
+    terminal.add_argument('providers', nargs='*', default=['all'], help='all (default) or any of: agy claude cline codex opencode')
     terminal.add_argument('--last', default='restart', help='restart (default: what was open before this boot) or a window such as 30m, 2h, 1d')
     terminal.add_argument('--snapshot', help='Use the conversations live in this snapshot ID instead of the pre-restart one')
     terminal.add_argument('--grace', default='15m', help='Activity before the snapshot that still counts (restart/snapshot modes)')
@@ -375,6 +375,9 @@ def _main(argv=None):
                     print(f"  already open, skipped: {len(plan['skipped_open'])}")
                 if plan['truncated']:
                     print(f"  over --limit, not opened: {plan['truncated']}")
+                for gap in plan['unrestored']:
+                    print(f"  NOT RESTORED: {gap['count']} open {gap['provider']} session(s) in {gap['cwd'] or '?'}"
+                          ' (conversation not identified)')
                 print(f"  {outcome['status']} ({args.open_as})")
                 return 0
         elif args.command == 'preview':

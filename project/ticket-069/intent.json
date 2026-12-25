@@ -12,11 +12,13 @@
     "project/ticket-069/**",
     "TODO.md",
     "project/TICKETS.md",
+    "src/uncrash/cli.py",
     "src/uncrash/conversations.py",
     "src/uncrash/diagnostics.py",
     "src/uncrash/snapshot.rs",
     "tests/test_conversations.py",
-    "tests/test_executable_provider.py"
+    "tests/test_executable_provider.py",
+    "tests/test_terminal_command.py"
   ],
   "forbiddenPaths": [
     "project/ticket-*/user-*.md"
