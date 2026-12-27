@@ -47,8 +47,8 @@ addopts = "-ra -p wellmanifest_governance"
 "share/uncrash" = [".env.example"]
 
 [tool.wellmanifest]
-standard = "0.20.92"
-revision = "fcbb13e0ae04c688d825d5a87e2d2721dfab483d"
+standard = "0.20.186"
+revision = "d27c2562dc9f0d4caa8c0ce77be9db98658e29ac"
 gate = "project/governance-check.sh"
 
 
