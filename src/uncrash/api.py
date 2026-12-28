@@ -341,6 +341,48 @@ def create_fastapi_app(store=None, config=None):
             raise HTTPException(status_code=404, detail="Screenshot not found; generate it first via POST")
         return FileResponse(shot_path, media_type="image/png")
 
+    class TerminalRestoreRequest(BaseModel):
+        providers: Optional[List[str]] = None
+        last: str = "restart"
+        snapshot: Optional[str] = None
+        grace: str = "15m"
+        open_as: str = "tab"
+        limit: int = 40
+        include_open: StrictBool = False
+        dry_run: StrictBool = False
+
+    def _run_terminal_plan(providers=None, last: str = "restart", snapshot: Optional[str] = None,
+                           grace: str = "15m", open_as: str = "tab", limit: int = 40,
+                           include_open: bool = False, dry_run: bool = True):
+        from .conversations import OPEN_AS, launch, select_conversations
+        if open_as not in OPEN_AS:
+            raise RecoveryError("open_as must be tab, window or project")
+        if limit < 1 or limit > 200:
+            raise RecoveryError("limit must be between 1 and 200")
+        selected = tuple(providers) if providers else ("all",)
+        plan = select_conversations(
+            resolved_store,
+            providers=selected,
+            last=last,
+            snapshot=snapshot,
+            grace=grace,
+            include_open=include_open,
+            limit=limit,
+        )
+        outcome = launch(plan["conversations"], open_as, dry_run=dry_run)
+        return {
+            **plan,
+            "conversations": [c.to_dict() for c in plan["conversations"]],
+            "open_as": open_as,
+            "launch": outcome,
+        }
+
+    def _parse_providers(raw: Optional[str]) -> Optional[List[str]]:
+        if not raw:
+            return None
+        items = [part.strip() for part in raw.split(",") if part.strip()]
+        return items or None
+
     @app.post("/api/v1/snapshots/{snapshot_id}/launch-tabs")
     def post_launch_tabs(snapshot_id: str, dry_run: bool = False):
         from .preview import extract_preview_metadata, launch_terminal_tabs
@@ -350,6 +392,43 @@ def create_fastapi_app(store=None, config=None):
             return launch_terminal_tabs(meta["terminal_tabs"], dry_run=dry_run)
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
+
+    @app.get("/api/v1/terminal/plan")
+    def get_terminal_plan(providers: Optional[str] = None, last: str = "restart",
+                          snapshot: Optional[str] = None, grace: str = "15m",
+                          open_as: str = "tab", limit: int = 40,
+                          include_open: bool = False):
+        try:
+            return _run_terminal_plan(
+                providers=_parse_providers(providers),
+                last=last,
+                snapshot=snapshot,
+                grace=grace,
+                open_as=open_as,
+                limit=limit,
+                include_open=include_open,
+                dry_run=True,
+            )
+        except (RecoveryError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    def post_terminal_restore(req):
+        try:
+            return _run_terminal_plan(
+                providers=req.providers,
+                last=req.last,
+                snapshot=req.snapshot,
+                grace=req.grace,
+                open_as=req.open_as,
+                limit=req.limit,
+                include_open=req.include_open,
+                dry_run=req.dry_run,
+            )
+        except (RecoveryError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    post_terminal_restore.__annotations__["req"] = TerminalRestoreRequest
+    app.post("/api/v1/terminal/restore")(post_terminal_restore)
 
     @app.get("/api/v1/virtualization/engines")
     def get_virtualization_engines_list():
@@ -609,6 +688,58 @@ def create_mcp_server(store=None, config=None):
         meta = extract_preview_metadata(manifest, snapshot_id)
         res = launch_terminal_tabs(meta["terminal_tabs"], dry_run=dry_run)
         return json.dumps(res, ensure_ascii=False, indent=2)
+
+    def _mcp_terminal_payload(providers: Optional[str], last: str, snapshot: Optional[str],
+                              grace: str, open_as: str, limit: int,
+                              include_open: bool, dry_run: bool) -> str:
+        from .conversations import OPEN_AS, launch, select_conversations
+        if open_as not in OPEN_AS:
+            raise ToolError("open_as must be tab, window or project")
+        if limit < 1 or limit > 200:
+            raise ToolError("limit must be between 1 and 200")
+        selected = tuple(p.strip() for p in providers.split(",") if p.strip()) if providers else ("all",)
+        try:
+            plan = select_conversations(
+                resolved_store,
+                providers=selected or ("all",),
+                last=last,
+                snapshot=snapshot,
+                grace=grace,
+                include_open=include_open,
+                limit=limit,
+            )
+            outcome = launch(plan["conversations"], open_as, dry_run=dry_run)
+        except (RecoveryError, ValueError) as exc:
+            raise ToolError(str(exc)) from exc
+        payload = {
+            **plan,
+            "conversations": [c.to_dict() for c in plan["conversations"]],
+            "open_as": open_as,
+            "launch": outcome,
+        }
+        return json.dumps(payload, ensure_ascii=False, indent=2)
+
+    @mcp.tool(
+        name="uncrash_terminal_plan",
+        description="Read-only dry-run plan of agent conversations (agy, claude, cline, codex, opencode) to reopen after restart or within a time window."
+    )
+    def mcp_terminal_plan(providers: Optional[str] = None, last: str = "restart",
+                          snapshot: Optional[str] = None, grace: str = "15m",
+                          open_as: str = "tab", limit: int = 40,
+                          include_open: bool = False) -> str:
+        return _mcp_terminal_payload(providers, last, snapshot, grace, open_as, limit, include_open, True)
+
+    def mcp_terminal_restore(providers: Optional[str] = None, last: str = "restart",
+                             snapshot: Optional[str] = None, grace: str = "15m",
+                             open_as: str = "tab", limit: int = 40,
+                             include_open: bool = False, dry_run: bool = False) -> str:
+        return _mcp_terminal_payload(providers, last, snapshot, grace, open_as, limit, include_open, dry_run)
+
+    mcp_terminal_restore.__annotations__.update(include_open=StrictBool, dry_run=StrictBool)
+    mcp.tool(
+        name="uncrash_terminal_restore",
+        description="Reopen planned agent conversations in terminal tabs or windows via gnome-terminal. include_open and dry_run require literal JSON booleans."
+    )(mcp_terminal_restore)
 
     @mcp.tool(
         name="uncrash_list_virtualization_engines",
