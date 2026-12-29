@@ -1,0 +1,133 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "semcod-uncrash",
+  "version": "1.0.0",
+  "repository": "https://github.com/semcod/uncrash",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "parse_uncrash_restore_action",
+      "uri": "proc://semcod-uncrash/parse-restore-action/v1",
+      "description": "Parse and validate an action://uncrash/restore URI into snapshot ID and absolute destination path.",
+      "effects": [
+        "pure"
+      ],
+      "runtimeRef": "src/uncrash/contracts.py:parse_restore_action",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uri"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "canonicalize_uncrash_event",
+      "uri": "proc://semcod-uncrash/canonicalize-event/v1",
+      "description": "Serialize an event payload into deterministic canonical JSON without NaN values.",
+      "effects": [
+        "pure"
+      ],
+      "runtimeRef": "src/uncrash/events.py:canonical",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {}
+        }
+      }
+    },
+    {
+      "id": "compute_uncrash_event_digest",
+      "uri": "proc://semcod-uncrash/compute-event-digest/v1",
+      "description": "Compute the SHA-256 hex digest of a canonicalized event payload.",
+      "effects": [
+        "pure"
+      ],
+      "runtimeRef": "src/uncrash/events.py:digest",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {}
+        }
+      }
+    },
+    {
+      "id": "parse_uncrash_duration",
+      "uri": "proc://semcod-uncrash/parse-duration/v1",
+      "description": "Parse a bounded duration string such as 30m, 2h, or 3d into seconds.",
+      "effects": [
+        "pure"
+      ],
+      "runtimeRef": "src/uncrash/conversations.py:parse_duration",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "match_uncrash_path",
+      "uri": "proc://semcod-uncrash/match-path/v1",
+      "description": "Evaluate whether a relative path matches a glob pattern supporting double-star segments.",
+      "effects": [
+        "pure"
+      ],
+      "runtimeRef": "src/uncrash/store.py:matches_path",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "relative",
+          "pattern"
+        ],
+        "properties": {
+          "relative": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "read_uncrash_version_report",
+      "uri": "proc://semcod-uncrash/read-version-report/v1",
+      "description": "Return installed metadata version, checkout VERSION file, and parity status.",
+      "effects": [
+        "read"
+      ],
+      "runtimeRef": "src/uncrash/cli.py:version_report",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  ]
+}
