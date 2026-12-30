@@ -156,3 +156,62 @@ class TestDockuriManifest(unittest.TestCase):
         self.assertIsInstance(report, str)
         self.assertIn("source VERSION:", report)
         self.assertIn("parity:", report)
+
+    def test_all_six_output_schemas_are_closed_and_match_live_outputs(self) -> None:
+        if str(SRC_DIR) not in sys.path:
+            sys.path.insert(0, str(SRC_DIR))
+
+        manifest = _load_manifest()
+        by_id = {str(op["id"]): op for op in manifest["operations"]}
+        self.assertEqual(set(by_id.keys()), EXPECTED_OPERATION_IDS)
+        for op_id, op in by_id.items():
+            self.assertIn("outputSchema", op, f"missing outputSchema for {op_id}")
+            self.assertIsInstance(op["outputSchema"], dict)
+
+        callables: dict[str, Callable[..., Any]] = {
+            op_id: _resolve_runtime_ref(str(op["runtimeRef"]))
+            for op_id, op in by_id.items()
+        }
+
+        parse_schema = by_id["parse_uncrash_restore_action"]["outputSchema"]
+        self.assertEqual(parse_schema.get("type"), "array")
+        self.assertEqual(parse_schema.get("minItems"), 2)
+        self.assertEqual(parse_schema.get("maxItems"), 2)
+        self.assertEqual(len(parse_schema.get("prefixItems", [])), 2)
+        snapshot_id, dest = callables["parse_uncrash_restore_action"](
+            "action://uncrash/restore?snapshot=latest&destination=/tmp/restore-target"
+        )
+        pair = [snapshot_id, str(dest)]
+        self.assertEqual(len(pair), 2)
+        for item, item_schema in zip(pair, parse_schema["prefixItems"], strict=True):
+            self.assertIsInstance(item, str)
+            self.assertGreaterEqual(len(item), item_schema["minLength"])
+
+        canon_out = callables["canonicalize_uncrash_event"]({"b": 2, "a": 1})
+        self.assertIsInstance(canon_out, str)
+        self.assertGreaterEqual(
+            len(canon_out),
+            by_id["canonicalize_uncrash_event"]["outputSchema"]["minLength"],
+        )
+
+        digest_schema = by_id["compute_uncrash_event_digest"]["outputSchema"]
+        digest_out = callables["compute_uncrash_event_digest"]({"a": 1})
+        self.assertIsInstance(digest_out, str)
+        self.assertRegex(digest_out, digest_schema["pattern"])
+
+        dur_schema = by_id["parse_uncrash_duration"]["outputSchema"]
+        dur_out = callables["parse_uncrash_duration"]("30m")
+        self.assertIsInstance(dur_out, int)
+        self.assertNotIsInstance(dur_out, bool)
+        self.assertGreaterEqual(dur_out, dur_schema["minimum"])
+
+        match_out = callables["match_uncrash_path"]("a/b.py", "**/*.py")
+        self.assertIsInstance(match_out, bool)
+        self.assertEqual(by_id["match_uncrash_path"]["outputSchema"], {"type": "boolean"})
+
+        rep_out = callables["read_uncrash_version_report"]()
+        self.assertIsInstance(rep_out, str)
+        self.assertGreaterEqual(
+            len(rep_out),
+            by_id["read_uncrash_version_report"]["outputSchema"]["minLength"],
+        )
