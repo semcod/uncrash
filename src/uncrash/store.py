@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import errno
 import fcntl
 import fnmatch
 import hashlib
@@ -296,6 +297,20 @@ def rust_capture(root, jobs, config, key):
     return records
 
 
+def _write_capture_error(root, *, reason, profile_id=None, size=None, limit=None, source_path=None):
+    diagnostic = {
+        'engine': 'python',
+        'reason': reason,
+        'profile_id': profile_id,
+        'size': size,
+        'limit': limit,
+        'source_sha256': hashlib.sha256(os.fsencode(source_path)).hexdigest() if source_path is not None else None,
+    }
+    temporary = Path(root)/('.capture-error-'+uuid.uuid4().hex)
+    write_file(temporary, json.dumps(diagnostic).encode())
+    os.replace(temporary, Path(root)/'capture-error.json'); sync_dir(root)
+
+
 def physical_bytes(paths):
     seen = set(); total = 0
     for path in paths:
@@ -441,6 +456,9 @@ class Store:
         compress = config.get('compress', False)
         if not isinstance(compress, bool):
             raise RecoveryError('Compression must be explicitly true or false')
+        skip_oversized = config.get('skip_oversized_files', False)
+        if not isinstance(skip_oversized, bool):
+            raise RecoveryError('skip_oversized_files must be explicitly true or false')
         if limit <= 0 or file_limit <= 0 or disk_limit <= 0 or not 1 <= keep <= 10000:
             raise RecoveryError('Invalid snapshot bounds')
         with self.lock(deadline=deadline):
@@ -472,12 +490,13 @@ class Store:
                 except (OSError, ValueError, RecoveryError):
                     pass  # binding is best-effort evidence; capture must not fail on it
             total = 0
+            total_skipped_oversized = 0
             try:
                 for app in selected:
                     source = Path(app['state_dir'])
                     if not source.is_dir():
                         raise RecoveryError('Application state directory is missing')
-                    files, directories, skipped = [], [], 0
+                    files, directories, skipped, skipped_oversized = [], [], 0, 0
                     databases = set(app.get('sqlite_backup_files', []))
                     captured_databases = set()
                     # Optional recency window keeps large session histories inside the byte budget.
@@ -504,6 +523,7 @@ class Store:
                             elif excluded(name):
                                 dirs.remove(name); skipped += 1
                             elif (base/name).is_symlink():
+                                _write_capture_error(self.root, reason='symlink-source', profile_id=app['id'], source_path=base/name)
                                 raise RecoveryError('Application data contains a symlink; capture refused')
                             else:
                                 directories.append((base/name).relative_to(source).as_posix())
@@ -525,11 +545,25 @@ class Store:
                                     and (base/name).lstat().st_mtime_ns < cutoff_ns):
                                 skipped += 1; continue
                             path = base/name
-                            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                            try:
+                                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                            except OSError as exc:
+                                if exc.errno == errno.ELOOP:
+                                    _write_capture_error(self.root, reason='symlink-source', profile_id=app['id'], source_path=path)
+                                    raise RecoveryError('Application data contains a symlink; capture refused') from exc
+                                raise
                             with os.fdopen(fd, 'rb') as stream:
                                 before = os.fstat(stream.fileno())
-                                if not stat.S_ISREG(before.st_mode) or before.st_size > file_limit:
+                                if not stat.S_ISREG(before.st_mode):
+                                    _write_capture_error(self.root, reason='non-regular-source', profile_id=app['id'], source_path=path)
                                     raise RecoveryError('Only bounded regular app data files can be captured')
+                                if before.st_size > file_limit:
+                                    if skip_oversized and rel not in databases:
+                                        skipped_oversized += 1
+                                        continue
+                                    _write_capture_error(self.root, reason='file-byte-budget', profile_id=app['id'],
+                                                         size=before.st_size, limit=file_limit, source_path=path)
+                                    raise RecoveryError('Snapshot file byte budget exceeded')
                                 if not is_sqlite and engine == 'rust':
                                     label = app['id']+'/'+rel
                                     blob = hashlib.sha256(label.encode()).hexdigest()+('.enc' if encryption else '.blob')
@@ -540,7 +574,9 @@ class Store:
                                     jobs.append({'source': path, 'destination': stage/blob, 'limit': file_limit,
                                         'aad': self.aad(sid, label), 'old': old, 'cache': cached, 'record': record})
                                     total += before.st_size
-                                    if total > limit: raise RecoveryError('Snapshot byte budget exceeded')
+                                    if total > limit:
+                                        _write_capture_error(self.root, reason='snapshot-byte-budget', profile_id=app['id'], size=total, limit=limit)
+                                        raise RecoveryError('Snapshot byte budget exceeded')
                                     continue
                                 source_signature = None
                                 if is_sqlite:
@@ -572,6 +608,7 @@ class Store:
                                 raise SourceChangedError('Application file changed while being captured; retry later')
                             total += len(data)
                             if total > limit:
+                                _write_capture_error(self.root, reason='snapshot-byte-budget', profile_id=app['id'], size=total, limit=limit)
                                 raise RecoveryError('Snapshot byte budget exceeded')
                             label = app['id']+'/'+rel
                             blob = hashlib.sha256(label.encode()).hexdigest()+('.enc' if encryption else '.blob')
@@ -599,7 +636,11 @@ class Store:
                                 files[-1]['source_signature'] = source_signature
                     if captured_databases != databases:
                         raise RecoveryError('A configured SQLite backup file is missing or excluded')
-                    manifest['profiles'].append({'id': app['id'], 'files': files, 'directories': directories, 'excluded_entries': skipped})
+                    total_skipped_oversized += skipped_oversized
+                    profile_entry = {'id': app['id'], 'files': files, 'directories': directories, 'excluded_entries': skipped}
+                    if skipped_oversized:
+                        profile_entry['skipped_oversized'] = skipped_oversized
+                    manifest['profiles'].append(profile_entry)
                 worker_config = config
                 if deadline is not None:
                     from .configuration import runtime_settings
@@ -618,6 +659,7 @@ class Store:
                     write_file(stage/'manifest.sha256', hashlib.sha256(manifest_data).hexdigest().encode())
                 newest_size = physical_bytes([stage])
                 if newest_size > disk_limit:
+                    _write_capture_error(self.root, reason='total-storage-budget', size=newest_size, limit=disk_limit)
                     raise RecoveryError('Encrypted snapshot exceeds the total storage budget')
                 sync_dir(stage)
                 if deadline is not None:
@@ -630,10 +672,13 @@ class Store:
                 while len(retained) > 1 and physical_bytes([self.snapshots/name for name in retained]) > disk_limit:
                     shutil.rmtree(self.snapshots/retained.pop(0))
                 sync_dir(self.snapshots)
-                return {'snapshot': sid, 'bytes': total, 'profiles': len(selected), 'engine': engine,
+                summary = {'snapshot': sid, 'bytes': total, 'profiles': len(selected), 'engine': engine,
                     'encryption': manifest['encryption'], 'duration_seconds': round(time.monotonic()-started, 3),
                     'reused_files': sum(f.get('copy_method') == 'cached-hardlink' for a in manifest['profiles'] for f in a['files']),
                     'physical_bytes': physical_bytes([self.snapshots/name for name in retained])}
+                if total_skipped_oversized:
+                    summary['skipped_oversized_files'] = total_skipped_oversized
+                return summary
             except BaseException:
                 shutil.rmtree(stage, ignore_errors=True)
                 raise

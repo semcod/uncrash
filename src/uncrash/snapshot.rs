@@ -414,7 +414,78 @@ fn run(index: usize, job: Job, key: &[u8], compress: bool) -> io::Result<String>
     let (hash, encoding, method);
     let jsonl = job.src.extension().is_some_and(|s| s == "jsonl");
     let mut logical_size = before.len();
-    if compress || jsonl {
+    if !compress && key.is_empty() && jsonl {
+        // Stream unencrypted, uncompressed JSONL with fixed memory so huge transcripts
+        // cannot OOM constrained service slices (MemoryMax).
+        let mut output = output;
+        let mut d = Digest::new()?;
+        let mut buffer = vec![0u8; 1024 * 1024];
+        let mut copied = 0u64;
+        let mut last_nl: Option<u64> = None;
+        let mut last_byte: Option<u8> = None;
+        while copied < before.len() {
+            let want = (before.len() - copied).min(buffer.len() as u64) as usize;
+            let n = input.read(&mut buffer[..want])?;
+            if n == 0 {
+                break;
+            }
+            let chunk = &buffer[..n];
+            output.write_all(chunk)?;
+            d.add(chunk)?;
+            if let Some(pos) = chunk.iter().rposition(|b| *b == b'\n') {
+                last_nl = Some(copied + pos as u64 + 1);
+            }
+            last_byte = chunk.last().copied();
+            copied += n as u64;
+        }
+        if copied != before.len() {
+            return Err(refusal(CaptureRefusal::Changed));
+        }
+        let current = input.metadata()?;
+        let named = open_source(&job.src)?.metadata()?;
+        if named.dev() != before.dev()
+            || named.ino() != before.ino()
+            || current.len() < before.len()
+        {
+            return Err(refusal(CaptureRefusal::Changed));
+        }
+        let mut truncated = false;
+        if signature(&current) != signature(&before) {
+            // A chat log may append while captured: verify the entire initial prefix in bounded chunks.
+            input.rewind()?;
+            output.rewind()?;
+            let mut verify_in = vec![0u8; 1024 * 1024];
+            let mut verify_out = vec![0u8; 1024 * 1024];
+            let mut checked = 0u64;
+            while checked < before.len() {
+                let want = (before.len() - checked).min(verify_in.len() as u64) as usize;
+                input
+                    .read_exact(&mut verify_in[..want])
+                    .map_err(|_| refusal(CaptureRefusal::Changed))?;
+                output
+                    .read_exact(&mut verify_out[..want])
+                    .map_err(|_| refusal(CaptureRefusal::Changed))?;
+                if verify_in[..want] != verify_out[..want] {
+                    return Err(refusal(CaptureRefusal::Changed));
+                }
+                checked += want as u64;
+            }
+            if current.len() > before.len() && last_byte.is_some_and(|b| b != b'\n') {
+                let end = last_nl.unwrap_or(0);
+                output.set_len(end)?;
+                logical_size = end;
+                truncated = true;
+            }
+        }
+        hash = if truncated {
+            digest(&mut output)?
+        } else {
+            d.finish()?
+        };
+        output.sync_all()?;
+        encoding = "raw";
+        method = "jsonl-prefix";
+    } else if compress || jsonl {
         let mut data = Vec::new();
         (&mut input).take(before.len()).read_to_end(&mut data)?;
         if data.len() as u64 != before.len() {

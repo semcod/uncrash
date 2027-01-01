@@ -25,6 +25,7 @@ FIELDS = {
     'UNCRASH_MAX_FILE_BYTES': ('max_file_bytes', 'int', '536870912'),
     'UNCRASH_MAX_BYTES': ('max_bytes', 'int', '17179869184'),
     'UNCRASH_MAX_TOTAL_BYTES': ('max_total_bytes', 'int', '34359738368'),
+    'UNCRASH_SKIP_OVERSIZED_FILES': ('skip_oversized_files', 'bool', 'false'),
     'UNCRASH_STARTUP_RESTORE': ('startup_restore', 'bool', 'false'),
     'UNCRASH_JETBRAINS_METADATA': ('jetbrains_metadata', 'bool', 'false'),
     'UNCRASH_STATE_DIR': ('state_dir', 'path', '~/.local/state/uncrash'),
