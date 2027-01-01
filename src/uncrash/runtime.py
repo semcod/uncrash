@@ -229,8 +229,8 @@ def run_daemon(store, config, *, stop=None, display=None, alert=None):
     from .configuration import runtime_settings
     interval = int(runtime_settings(config)['interval_seconds'])
     if not 5 <= interval <= 86400: raise RecoveryError('Snapshot interval must be 5..86400 seconds')
-    from .alerts import CaptureAlert
-    alert = alert if alert is not None else CaptureAlert()
+    from .alerts import ALERT_STATE_FILE, CaptureAlert
+    alert = alert if alert is not None else CaptureAlert(state_path=Path(store.root) / ALERT_STATE_FILE)
     while not stop.is_set():
         started = time.monotonic()
         try:
