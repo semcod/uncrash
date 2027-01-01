@@ -525,10 +525,90 @@ def native_snapshot_health(state: Path, interval: int = 300, now: datetime = Non
         if proc.returncode == 0:
             data = json.loads(proc.stdout.strip() or '{}')
             if isinstance(data, dict) and 'verified_plain_manifests' in data:
+                data['pending_snapshots'] = audit_pending_snapshots(state / 'snapshots', now=now)
                 return data
     except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError):
         pass
     return None
+
+
+def audit_pending_snapshots(snapshots_root: Path, *, now: datetime | None = None,
+                            stale_after_seconds: int = 86400, max_entries: int = 10000) -> dict:
+    """Read-only classification of .pending-* snapshot directories; never deletes or reads contents."""
+    now = now or datetime.now(timezone.utc)
+    entries = []
+    total_bytes = 0
+    stale_count = 0
+    active_count = 0
+    oldest_age = None
+    try:
+        items = sorted(snapshots_root.iterdir(), key=lambda p: p.name)
+    except OSError:
+        return {
+            'pending_count': 0, 'stale_count': 0, 'active_count': 0,
+            'total_bytes': 0, 'oldest_age_seconds': None,
+            'stale_threshold_seconds': stale_after_seconds,
+            'entries': [], 'deleted': False,
+        }
+    for path in items:
+        if not path.name.startswith('.pending-'):
+            continue
+        try:
+            dstat = os.lstat(path)
+        except OSError:
+            continue
+        if not stat.S_ISDIR(dstat.st_mode):
+            continue
+        mtime = datetime.fromtimestamp(dstat.st_mtime, tz=timezone.utc)
+        age = max(0.0, (now - mtime).total_seconds())
+        is_stale = age > stale_after_seconds
+        if is_stale:
+            stale_count += 1
+        else:
+            active_count += 1
+        if oldest_age is None or age > oldest_age:
+            oldest_age = age
+        dir_bytes = 0
+        scanned = 0
+        truncated = False
+        stack = [path]
+        while stack and not truncated:
+            current = stack.pop()
+            try:
+                with os.scandir(current) as it:
+                    for item in it:
+                        scanned += 1
+                        if scanned > max_entries:
+                            truncated = True
+                            break
+                        try:
+                            st = item.stat(follow_symlinks=False)
+                        except OSError:
+                            continue
+                        if stat.S_ISREG(st.st_mode):
+                            dir_bytes += st.st_size
+                        elif stat.S_ISDIR(st.st_mode):
+                            stack.append(Path(item.path))
+            except OSError:
+                continue
+        total_bytes += dir_bytes
+        entries.append({
+            'id': path.name,
+            'state': 'stale' if is_stale else 'active',
+            'age_seconds': round(age, 1),
+            'bytes': dir_bytes,
+            'truncated': truncated,
+        })
+    return {
+        'pending_count': len(entries),
+        'stale_count': stale_count,
+        'active_count': active_count,
+        'total_bytes': total_bytes,
+        'oldest_age_seconds': round(oldest_age, 1) if oldest_age is not None else None,
+        'stale_threshold_seconds': stale_after_seconds,
+        'entries': entries,
+        'deleted': False,
+    }
 
 
 def snapshot_health(state, interval=300, now=None):
@@ -542,6 +622,7 @@ def snapshot_health(state, interval=300, now=None):
         pass
     snapshots = []; invalid = 0; historical = {}; encrypted = []
     root = no_links(Path(state) / 'snapshots')
+    pending_audit = audit_pending_snapshots(root, now=now)
     for directory in sorted(root.glob('*')):
         if directory.name.startswith('.'): continue
         manifest = directory / 'manifest.json'
@@ -585,6 +666,7 @@ def snapshot_health(state, interval=300, now=None):
             'stale_threshold_seconds': 2 * interval,
             'payload_hashes_verified': False, 'encrypted_manifests': 'not-inspected',
             'encrypted_manifest_count': len(encrypted),
+            'pending_snapshots': pending_audit,
             'historical_ide_provider_observations': list(historical.values())}
 
 
@@ -600,6 +682,7 @@ def diagnose(home=None, state=None, interval=300):
     if any(p['conversation_id'] is None for p in current['processes']): findings.append('UNCRASH-HOST-BINDING-UNKNOWN')
     if agent_health.get('corrupted_sessions'): findings.append('UNCRASH-SESSION-STORAGE-CORRUPTED')
     if agent_health.get('detected_panics'): findings.append('UNCRASH-AGENT-PANIC-DETECTED')
+    if backups.get('pending_snapshots', {}).get('stale_count', 0): findings.append('UNCRASH-PENDING-SNAPSHOT-STALE')
     return {'schema': 'uncrash.diagnostics/v1', 'observed_at': current['observed_at'],
             'current': current, 'providers': inventory, 'backups': backups,
             'agent_health': agent_health, 'findings': findings,

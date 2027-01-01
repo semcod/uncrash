@@ -1139,3 +1139,59 @@ def test_opencode_tui_is_a_provider_in_both_scanners(tmp_path, monkeypatch, owne
     assert native_res['processes'] == py_res['processes']
     row = {r['pid']: r for r in py_res['processes']}[21]
     assert (row['provider'], row['role'], row['terminal']) == ('opencode', 'client', '/dev/pts/4')
+
+
+def test_audit_pending_snapshots_classifies_active_and_stale_without_deleting(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    import os
+
+    snaps = tmp_path / 'snapshots'
+    snaps.mkdir()
+    now = datetime(2027, 1, 1, 12, 0, tzinfo=timezone.utc)
+
+    stale = snaps / '.pending-20261110T181412-old'
+    stale.mkdir()
+    (stale / 'part.bin').write_bytes(b'x' * 128)
+    old_ts = (now - timedelta(days=5)).timestamp()
+    os.utime(stale, (old_ts, old_ts))
+
+    active = snaps / '.pending-20270101T115500-new'
+    active.mkdir()
+    (active / 'part.bin').write_bytes(b'y' * 64)
+    new_ts = (now - timedelta(minutes=10)).timestamp()
+    os.utime(active, (new_ts, new_ts))
+
+    link = snaps / '.pending-symlink'
+    link.symlink_to(stale)
+
+    audit = d.audit_pending_snapshots(snaps, now=now, stale_after_seconds=86400)
+    assert audit['pending_count'] == 2
+    assert audit['stale_count'] == 1
+    assert audit['active_count'] == 1
+    assert audit['total_bytes'] == 192
+    assert audit['deleted'] is False
+    by_id = {e['id']: e for e in audit['entries']}
+    assert by_id[stale.name]['state'] == 'stale'
+    assert by_id[active.name]['state'] == 'active'
+    assert link.name not in by_id
+    # Nothing is deleted or modified by the read-only audit.
+    assert stale.exists() and active.exists() and link.is_symlink()
+
+    health = d.snapshot_health(tmp_path, now=now)
+    assert health['pending_snapshots']['stale_count'] == 1
+    assert health['pending_snapshots']['active_count'] == 1
+
+
+def test_audit_pending_snapshots_missing_dir_and_entry_cap(tmp_path):
+    missing = d.audit_pending_snapshots(tmp_path / 'does-not-exist')
+    assert missing['pending_count'] == 0 and missing['deleted'] is False
+
+    snaps = tmp_path / 'snapshots'
+    snaps.mkdir()
+    pending = snaps / '.pending-many'
+    pending.mkdir()
+    for i in range(5):
+        (pending / f'f{i}').write_bytes(b'a')
+    capped = d.audit_pending_snapshots(snaps, max_entries=2)
+    assert capped['entries'][0]['truncated'] is True
+    assert capped['deleted'] is False
